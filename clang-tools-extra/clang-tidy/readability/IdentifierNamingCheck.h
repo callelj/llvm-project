@@ -72,7 +72,7 @@ public:
 
     NamingStyle(std::optional<CaseType> Case, StringRef Prefix,
                 StringRef Suffix, StringRef IgnoredRegexpStr,
-                HungarianPrefixType HPType);
+                HungarianPrefixType HPType, StringRef PrefixRegexpStr = "");
     NamingStyle(const NamingStyle &O) = delete;
     NamingStyle &operator=(NamingStyle &&O) = default;
     NamingStyle(NamingStyle &&O) = default;
@@ -84,8 +84,24 @@ public:
     // serialized
     llvm::Regex IgnoredRegexp;
     std::string IgnoredRegexpStr;
+    // Regular expression matching an accepted prefix, as an alternative to the
+    // single literal \c Prefix. Both forms are stored so the original value
+    // can be serialized.
+    llvm::Regex PrefixRegexp;
+    std::string PrefixRegexpStr;
 
     HungarianPrefixType HPType;
+
+    /// Returns \c true if a valid prefix regular expression is configured.
+    bool hasPrefixRegexp() const {
+      return !PrefixRegexpStr.empty() && PrefixRegexp.isValid();
+    }
+
+    /// Removes the prefix from the start of \p Name. Uses the prefix regular
+    /// expression if there is one, the literal \c Prefix otherwise. The removed
+    /// prefix is stored in \p Matched. Returns \c false if \p Name does not
+    /// start with a valid prefix.
+    bool consumePrefix(StringRef &Name, StringRef &Matched) const;
   };
 
   struct HungarianNotation {

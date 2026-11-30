@@ -239,15 +239,36 @@ static StringRef const HungarianNotationUserDefinedTypes[] = {
 
 IdentifierNamingCheck::NamingStyle::NamingStyle(
     std::optional<IdentifierNamingCheck::CaseType> Case, StringRef Prefix,
-    StringRef Suffix, StringRef IgnoredRegexpStr, HungarianPrefixType HPType)
+    StringRef Suffix, StringRef IgnoredRegexpStr, HungarianPrefixType HPType,
+    StringRef PrefixRegexpStr)
     : Case(Case), Prefix(Prefix), Suffix(Suffix),
-      IgnoredRegexpStr(IgnoredRegexpStr), HPType(HPType) {
+      IgnoredRegexpStr(IgnoredRegexpStr), PrefixRegexpStr(PrefixRegexpStr),
+      HPType(HPType) {
   if (!IgnoredRegexpStr.empty()) {
     IgnoredRegexp = llvm::Regex(SmallString<128>({"^", IgnoredRegexpStr, "$"}));
     if (!IgnoredRegexp.isValid())
       llvm::errs() << "Invalid IgnoredRegexp regular expression: "
                    << IgnoredRegexpStr;
   }
+  if (!PrefixRegexpStr.empty()) {
+    // POSIX extended regular expressions have no non-capturing groups, so use
+    // a plain group to keep top-level alternations inside the anchor.
+    PrefixRegexp = llvm::Regex(SmallString<128>({"^(", PrefixRegexpStr, ")"}));
+  }
+}
+
+bool IdentifierNamingCheck::NamingStyle::consumePrefix(
+    StringRef &Name, StringRef &Matched) const {
+  if (hasPrefixRegexp()) {
+    SmallVector<StringRef, 2> Matches;
+    if (!PrefixRegexp.match(Name, &Matches))
+      return false;
+    Matched = Matches[0];
+    Name = Name.drop_front(Matched.size());
+    return true;
+  }
+  Matched = Prefix;
+  return Name.consume_front(Prefix);
 }
 
 IdentifierNamingCheck::FileStyle IdentifierNamingCheck::getFileStyleFromOptions(
@@ -274,7 +295,10 @@ IdentifierNamingCheck::FileStyle IdentifierNamingCheck::getFileStyleFromOptions(
     const std::optional<StringRef> IgnoredRegexpStr = Options.get(StyleString);
     memcpy(&StyleString[StyleSize], "Prefix", 6);
     StyleString.truncate(StyleSize + 6);
-    const std::optional<StringRef> Prefix(Options.get(StyleString));
+    std::optional<StringRef> Prefix(Options.get(StyleString));
+    StyleString.append("Regexp");
+    const std::optional<StringRef> PrefixRegexpStr(Options.get(StyleString));
+    StyleString.truncate(StyleSize + 6);
     // Fast replacement of [Pre]fix -> [Suf]fix.
     memcpy(&StyleString[StyleSize], "Suf", 3);
     const std::optional<StringRef> Postfix(Options.get(StyleString));
@@ -283,10 +307,26 @@ IdentifierNamingCheck::FileStyle IdentifierNamingCheck::getFileStyleFromOptions(
     std::optional<CaseType> CaseOptional =
         Options.get<IdentifierNamingCheck::CaseType>(StyleString);
 
-    if (CaseOptional || Prefix || Postfix || IgnoredRegexpStr || HPTOpt)
+    if (PrefixRegexpStr && !PrefixRegexpStr->empty() && Prefix &&
+        !Prefix->empty()) {
+      configurationDiag("'%0Prefix' and '%0PrefixRegexp' cannot both be set; "
+                        "ignoring '%0Prefix'")
+          << StyleNames[I];
+      Prefix.reset();
+    }
+
+    if (CaseOptional || Prefix || Postfix || IgnoredRegexpStr ||
+        PrefixRegexpStr || HPTOpt) {
       Styles[I].emplace(std::move(CaseOptional), Prefix.value_or(""),
                         Postfix.value_or(""), IgnoredRegexpStr.value_or(""),
-                        HPTOpt.value_or(IdentifierNamingCheck::HPT_Off));
+                        HPTOpt.value_or(IdentifierNamingCheck::HPT_Off),
+                        PrefixRegexpStr.value_or(""));
+      std::string RegexpError;
+      if (PrefixRegexpStr && !PrefixRegexpStr->empty() &&
+          !Styles[I]->PrefixRegexp.isValid(RegexpError))
+        configurationDiag("invalid regular expression in '%0PrefixRegexp': %1")
+            << StyleNames[I] << RegexpError;
+    }
   }
   const bool IgnoreMainLike = Options.get("IgnoreMainLikeFunctions", false);
   const bool CheckAnonFieldInParent =
@@ -855,6 +895,9 @@ void IdentifierNamingCheck::storeOptions(ClangTidyOptions::OptionMap &Opts) {
     memcpy(&StyleString[StyleSize], "Prefix", 6);
     StyleString.truncate(StyleSize + 6);
     Options.store(Opts, StyleString, Style.Prefix);
+    StyleString.append("Regexp");
+    Options.store(Opts, StyleString, Style.PrefixRegexpStr);
+    StyleString.truncate(StyleSize + 6);
     // Fast replacement of [Pre]fix -> [Suf]fix.
     memcpy(&StyleString[StyleSize], "Suf", 3);
     Options.store(Opts, StyleString, Style.Suffix);
@@ -892,7 +935,8 @@ bool IdentifierNamingCheck::matchesStyle(
       llvm::Regex("^[A-Z]([a-z0-9_]*[a-z])*$"),
   };
 
-  if (!Name.consume_front(Style.Prefix))
+  StringRef MatchedPrefix;
+  if (!Style.consumePrefix(Name, MatchedPrefix))
     return false;
   if (!((AllowTrailingUnderscore && Name.consume_back(Style.Suffix + "_")) ||
         Name.consume_back(Style.Suffix)))
@@ -1105,7 +1149,12 @@ std::string IdentifierNamingCheck::fixupWithStyle(
     const IdentifierNamingCheck::NamingStyle &Style,
     const IdentifierNamingCheck::HungarianNotationOption &HNOption,
     const Decl *D, bool AllowTrailingUnderscore) const {
-  Name.consume_front(Style.Prefix);
+  // With a prefix regular expression the prefix to keep is the one the name
+  // already has. A name without a valid prefix cannot be fixed, as there is no
+  // way to know which prefix to add.
+  StringRef Prefix;
+  if (!Style.consumePrefix(Name, Prefix) && Style.hasPrefixRegexp())
+    return "";
   const bool KeepTrailingUnderscore =
       AllowTrailingUnderscore && Name.consume_back(Style.Suffix + "_");
   if (!KeepTrailingUnderscore)
@@ -1130,7 +1179,7 @@ std::string IdentifierNamingCheck::fixupWithStyle(
   if (Mid.empty())
     Mid = "_";
 
-  return (Style.Prefix + HungarianPrefix + Mid + Style.Suffix +
+  return (Prefix + HungarianPrefix + Mid + Style.Suffix +
           (KeepTrailingUnderscore ? "_" : ""))
       .str();
 }
@@ -1139,8 +1188,8 @@ std::string IdentifierNamingCheck::fixupWithStyle(
 /// (it is empty for a type declaration).
 static bool canConstrainName(
     const std::optional<IdentifierNamingCheck::NamingStyle> &Style) {
-  return Style &&
-         (Style->Case || !Style->Prefix.empty() || !Style->Suffix.empty());
+  return Style && (Style->Case || !Style->Prefix.empty() ||
+                   !Style->Suffix.empty() || Style->hasPrefixRegexp());
 }
 
 StyleKind IdentifierNamingCheck::findStyleKind(

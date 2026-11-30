@@ -424,6 +424,11 @@ infrastructure are described first, followed by tool-specific sections.
 - Improved {doc}`readability-identifier-naming
   <clang-tidy/checks/readability/identifier-naming>` check:
 
+  - Added the `<Kind>PrefixRegexp` options (for example
+    {option}`DefaultPrefixRegexp`), which accept any prefix matching a regular
+    expression. This allows several prefixes, such as component names in C,
+    to be used for the same kind of identifier.
+
   - Fixed a crash when a class inherits from a forward-declared base class.
 
   - Fixed a crash when checking forward-declared classes with

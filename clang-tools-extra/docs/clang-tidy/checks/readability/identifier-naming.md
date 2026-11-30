@@ -89,6 +89,8 @@ The available options are summarized below:
 
 **Specific options**
 
+- [`<Kind>PrefixRegexp`](#readability-identifier-naming-default-prefix-regexp), available for every kind below, e.g.
+  `DefaultPrefixRegexp`
 - [`DefaultCase`](#readability-identifier-naming-default-case), [`DefaultPrefix`](#readability-identifier-naming-default-prefix),
   [`DefaultSuffix`](#readability-identifier-naming-default-suffix), [`DefaultIgnoredRegexp`](#readability-identifier-naming-default-ignored-regexp),
   [`DefaultHungarianPrefix`](#readability-identifier-naming-default-hungarian-prefix)
@@ -270,6 +272,39 @@ selected casing.
 ```{option} DefaultPrefix
 When defined, the check will ensure all names by default will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-default-prefix-regexp)=
+
+```{option} DefaultPrefixRegexp
+When defined, the check will ensure all names by default start with a prefix
+matching the given regular expression. Unlike {option}`DefaultPrefix`, this
+accepts several different prefixes, for example component names in C:
+`(adc|dma|uart)_`.
+
+The option exists for every kind of identifier as `<Kind>PrefixRegexp`, for
+example `GlobalFunctionPrefixRegexp`. It can't be combined with the
+`<Kind>Prefix` option for the same kind; if both are set a configuration
+warning is issued and `<Kind>Prefix` is ignored.
+
+The expression is anchored at the start of the name, and the matched text is
+the prefix. The rest of the name is checked against `<Kind>Case`,
+`<Kind>Suffix` and the other options as usual. Write the expression so that it
+ends where the prefix ends (e.g. `(adc|dma|uart)_`, not `[a-z_]+_`), because
+the rest of the name is checked against the case style.
+
+A name with a valid prefix but wrong case in the rest of the name is fixed
+while keeping the prefix. A name without a valid prefix is reported, but no
+fix is offered, as the check can't know which prefix to add.
+
+Examples with `GlobalFunctionCase: lower_case` and
+`GlobalFunctionPrefixRegexp: '(adc|dma|uart)_'`:
+
+| Name            | Result                           |
+|-----------------|----------------------------------|
+| `uart_init`     | valid                            |
+| `uart_InitPort` | fixed to `uart_init_port`        |
+| `foo_init`      | reported, no fix                 |
 ```
 
 (readability-identifier-naming-default-ignored-regexp)=
