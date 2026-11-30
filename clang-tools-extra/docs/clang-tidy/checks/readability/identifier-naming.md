@@ -309,6 +309,23 @@ Examples with `GlobalFunctionCase: lower_case` and
 | `uart_init`     | valid                            |
 | `uart_InitPort` | fixed to `uart_init_port`        |
 | `foo_init`      | reported, no fix                 |
+
+The expression uses POSIX extended regular expression syntax. For example
+`{1,2}` and character classes such as `[[:upper:]]` are supported, while
+non-capturing groups such as `(?:...)` are not. The prefix can be made of
+several parts:
+
+| Expression              | Accepted prefixes                       |
+|-------------------------|-----------------------------------------|
+| `(adc\|dma\|uart)_`       | `adc_`, `dma_`, `uart_`                 |
+| `[A-Z]{2,4}_[a-z]+_`    | `UART_drv_`, `ADCX_core_`               |
+| `([A-Za-z]_){1,2}`      | `g_`, `s_`, `s_g_`                      |
+
+The matched prefix is the longest match at the start of the name, and the rest
+of the name is checked against `<Kind>Case` only. With `([A-Za-z]_){1,2}` and
+`lower_case`, `s_g_h_count` is therefore accepted: the prefix is `s_g_` and
+`h_count` is valid `lower_case`. Use a case style that doesn't allow
+underscores, such as `camelBack`, to limit the number of parts.
 ```
 
 (readability-identifier-naming-default-ignored-regexp)=
