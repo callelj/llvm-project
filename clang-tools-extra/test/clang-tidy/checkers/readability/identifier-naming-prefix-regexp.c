@@ -9,6 +9,8 @@
 // RUN:     readability-identifier-naming.TypedefSuffix: '_t', \
 // RUN:     readability-identifier-naming.MacroDefinitionCase: UPPER_CASE, \
 // RUN:     readability-identifier-naming.MacroDefinitionPrefixRegexp: '(ADC|DMA)_', \
+// RUN:     readability-identifier-naming.GlobalConstantCase: lower_case, \
+// RUN:     readability-identifier-naming.GlobalConstantPrefixRegexp: '[a-z_]+_', \
 // RUN:     readability-identifier-naming.ParameterCase: lower_case, \
 // RUN:     readability-identifier-naming.ParameterIgnoredRegexp: 'ignored_Param' \
 // RUN:   }}"
@@ -71,3 +73,13 @@ typedef int uart_baud_rate;
 void uart_use(int Param, int ignored_Param) {}
 // CHECK-MESSAGES: :[[@LINE-1]]:19: warning: invalid case style for parameter 'Param' [readability-identifier-naming]
 // CHECK-FIXES: void uart_use(int param, int ignored_Param) {}
+
+// A prefix expression that can also match part of the rest of the name is
+// ambiguous: the longest match is the prefix, so everything up to the last
+// underscore is accepted as the prefix.
+const int any_thing = 1;
+const int any_thing_Value = 2;
+// CHECK-MESSAGES: :[[@LINE-1]]:11: warning: invalid case style for global constant 'any_thing_Value' [readability-identifier-naming]
+// CHECK-FIXES: const int any_thing_value = 2;
+const int nothing = 3;
+// CHECK-MESSAGES: :[[@LINE-1]]:11: warning: invalid case style for global constant 'nothing'; cannot be fixed automatically [readability-identifier-naming]
