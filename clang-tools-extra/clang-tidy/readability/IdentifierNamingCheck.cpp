@@ -310,7 +310,8 @@ IdentifierNamingCheck::FileStyle IdentifierNamingCheck::getFileStyleFromOptions(
     if (PrefixRegexpStr && !PrefixRegexpStr->empty() && Prefix &&
         !Prefix->empty()) {
       configurationDiag("'%0Prefix' and '%0PrefixRegexp' cannot both be set; "
-                        "ignoring '%0Prefix'")
+                        "ignoring '%0Prefix'",
+                        DiagnosticIDs::Error)
           << StyleNames[I];
       Prefix.reset();
     }
@@ -324,7 +325,8 @@ IdentifierNamingCheck::FileStyle IdentifierNamingCheck::getFileStyleFromOptions(
       std::string RegexpError;
       if (PrefixRegexpStr && !PrefixRegexpStr->empty() &&
           !Styles[I]->PrefixRegexp.isValid(RegexpError))
-        configurationDiag("invalid regular expression in '%0PrefixRegexp': %1")
+        configurationDiag("invalid regular expression in '%0PrefixRegexp': %1",
+                          DiagnosticIDs::Error)
             << StyleNames[I] << RegexpError;
     }
   }

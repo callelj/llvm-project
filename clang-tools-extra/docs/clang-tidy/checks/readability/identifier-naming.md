@@ -285,7 +285,11 @@ accepts several different prefixes, for example component names in C:
 The option exists for every kind of identifier as `<Kind>PrefixRegexp`, for
 example `GlobalFunctionPrefixRegexp`. It can't be combined with the
 `<Kind>Prefix` option for the same kind; if both are set a configuration
-warning is issued and `<Kind>Prefix` is ignored.
+error is reported. An invalid regular expression is also a configuration error.
+When configurations are inherited from a parent directory, a `<Kind>Prefix` in
+a nested `.clang-tidy` file does not override a `<Kind>PrefixRegexp` from the
+parent. Set `<Kind>PrefixRegexp: ''` in the nested file to switch back to a
+literal prefix.
 
 The expression is anchored at the start of the name, and the matched text is
 the prefix. The rest of the name is checked against `<Kind>Case`,
