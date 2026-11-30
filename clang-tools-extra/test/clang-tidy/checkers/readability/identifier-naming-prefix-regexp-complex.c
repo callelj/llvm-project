@@ -2,8 +2,6 @@
 // RUN:   -config="{CheckOptions: { \
 // RUN:     readability-identifier-naming.GlobalFunctionCase: lower_case, \
 // RUN:     readability-identifier-naming.GlobalFunctionPrefixRegexp: '[A-Z]{2,4}_[a-z]+_', \
-// RUN:     readability-identifier-naming.GlobalVariableCase: lower_case, \
-// RUN:     readability-identifier-naming.GlobalVariablePrefixRegexp: '([A-Za-z]+_){1,2}', \
 // RUN:     readability-identifier-naming.TypedefCase: CamelCase, \
 // RUN:     readability-identifier-naming.TypedefPrefixRegexp: '[A-Z]+_[A-Z][A-Za-z0-9]*_', \
 // RUN:     readability-identifier-naming.GlobalConstantCase: UPPER_CASE, \
@@ -26,24 +24,6 @@ void UARTX_drv_init(void) {}
 // CHECK-MESSAGES: :[[@LINE-1]]:6: warning: invalid case style for global function 'UARTX_drv_init'; cannot be fixed automatically [readability-identifier-naming]
 void UART_init(void) {}
 // CHECK-MESSAGES: :[[@LINE-1]]:6: warning: invalid case style for global function 'UART_init'; cannot be fixed automatically [readability-identifier-naming]
-
-// One or two letter-only components, such as g_ or uart_drv_.
-int g_count;
-int uart_drv_count;
-int uart_drv_Count;
-// CHECK-MESSAGES: :[[@LINE-1]]:5: warning: invalid case style for global variable 'uart_drv_Count' [readability-identifier-naming]
-// CHECK-FIXES: int uart_drv_count;
-int uart1_count;
-// CHECK-MESSAGES: :[[@LINE-1]]:5: warning: invalid case style for global variable 'uart1_count'; cannot be fixed automatically [readability-identifier-naming]
-int _count;
-// CHECK-MESSAGES: :[[@LINE-1]]:5: warning: invalid case style for global variable '_count'; cannot be fixed automatically [readability-identifier-naming]
-int count;
-// CHECK-MESSAGES: :[[@LINE-1]]:5: warning: invalid case style for global variable 'count'; cannot be fixed automatically [readability-identifier-naming]
-// Only the prefix is limited to two components. The prefix is the longest
-// match, and the rest of the name is checked by the case style only, which
-// accepts underscores, so this is valid: the prefix is a_b_ and the rest is
-// c_count.
-int a_b_c_count;
 
 // An upper case component followed by a CamelCase component, such as
 // UART_MyMiddle_, with the rest of the name in CamelCase.

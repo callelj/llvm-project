@@ -319,14 +319,10 @@ several parts:
 |-------------------------|-----------------------------------------|
 | `(adc\|dma\|uart)_`       | `adc_`, `dma_`, `uart_`                 |
 | `[A-Z]{2,4}_[a-z]+_`    | `UART_drv_`, `ADCX_core_`               |
-| `([A-Za-z]+_){1,2}`     | `g_`, `uart_`, `uart_drv_`              |
 | `[A-Z]+_[A-Z][A-Za-z0-9]*_` | `UART_MyMiddle_`, `ADC_Core_`       |
 
 The matched prefix is the longest match at the start of the name, and the rest
-of the name is checked against `<Kind>Case` only. With `([A-Za-z]+_){1,2}` and
-`lower_case`, `a_b_c_count` is therefore accepted: the prefix is `a_b_` and
-`c_count` is valid `lower_case`. Use a case style that doesn't allow
-underscores, such as `camelBack`, to limit the number of parts.
+of the name is checked against `<Kind>Case` only.
 ```
 
 (readability-identifier-naming-default-ignored-regexp)=
