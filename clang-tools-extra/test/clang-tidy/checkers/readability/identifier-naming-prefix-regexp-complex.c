@@ -26,17 +26,17 @@ void UART_init(void) {}
 // CHECK-MESSAGES: :[[@LINE-1]]:6: warning: invalid case style for global function 'UART_init'; cannot be fixed automatically [readability-identifier-naming]
 
 // An upper case component followed by a CamelCase component, such as
-// UART_MyMiddle_, with the rest of the name in CamelCase.
-typedef int UART_MyMiddle_MyType;
-typedef int UART_MyMiddle_myType;
-// CHECK-MESSAGES: :[[@LINE-1]]:13: warning: invalid case style for typedef 'UART_MyMiddle_myType' [readability-identifier-naming]
-// CHECK-FIXES: typedef int UART_MyMiddle_MyType;
-typedef int UART_myMiddle_MyType;
-// CHECK-MESSAGES: :[[@LINE-1]]:13: warning: invalid case style for typedef 'UART_myMiddle_MyType'; cannot be fixed automatically [readability-identifier-naming]
-typedef int UART_MyType;
-// CHECK-MESSAGES: :[[@LINE-1]]:13: warning: invalid case style for typedef 'UART_MyType'; cannot be fixed automatically [readability-identifier-naming]
-typedef int uart_MyMiddle_MyType;
-// CHECK-MESSAGES: :[[@LINE-1]]:13: warning: invalid case style for typedef 'uart_MyMiddle_MyType'; cannot be fixed automatically [readability-identifier-naming]
+// UART_Fifo_, with the rest of the name in CamelCase.
+typedef int UART_Fifo_Config;
+typedef int UART_Fifo_config;
+// CHECK-MESSAGES: :[[@LINE-1]]:13: warning: invalid case style for typedef 'UART_Fifo_config' [readability-identifier-naming]
+// CHECK-FIXES: typedef int UART_Fifo_Config;
+typedef int UART_fifo_Config;
+// CHECK-MESSAGES: :[[@LINE-1]]:13: warning: invalid case style for typedef 'UART_fifo_Config'; cannot be fixed automatically [readability-identifier-naming]
+typedef int UART_Config;
+// CHECK-MESSAGES: :[[@LINE-1]]:13: warning: invalid case style for typedef 'UART_Config'; cannot be fixed automatically [readability-identifier-naming]
+typedef int uart_Fifo_Config;
+// CHECK-MESSAGES: :[[@LINE-1]]:13: warning: invalid case style for typedef 'uart_Fifo_Config'; cannot be fixed automatically [readability-identifier-naming]
 
 // POSIX character classes can be used.
 const int ADC_MAX = 1;

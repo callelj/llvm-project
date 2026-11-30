@@ -319,7 +319,7 @@ several parts:
 |-------------------------|-----------------------------------------|
 | `(adc\|dma\|uart)_`       | `adc_`, `dma_`, `uart_`                 |
 | `[A-Z]{2,4}_[a-z]+_`    | `UART_drv_`, `ADCX_core_`               |
-| `[A-Z]+_[A-Z][A-Za-z0-9]*_` | `UART_MyMiddle_`, `ADC_Core_`       |
+| `[A-Z]+_[A-Z][A-Za-z0-9]*_` | `UART_Fifo_`, `UART_Baud_`       |
 
 The matched prefix is the longest match at the start of the name, and the rest
 of the name is checked against `<Kind>Case` only.
