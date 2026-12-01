@@ -121,23 +121,23 @@ prefixes for one kind of identifier, such as component names in C.
 For example using values of:
 
 - [`GlobalFunctionCase`](#readability-identifier-naming-global-function-case) of `lower_case`
-- [`GlobalFunctionPrefixRegexp`](#readability-identifier-naming-global-function-prefix-regexp) of `(adc|dma|uart)_`
+- [`GlobalFunctionPrefixRegexp`](#readability-identifier-naming-global-function-prefix-regexp) of `(ADC|DMA|UART)_`
 
 Identifies and transforms global function names as follows:
 
 Before:
 
 ```c
-void uart_InitPort(void);
-void dma_StartTransfer(void);
+void UART_InitPort(void);
+void DMA_StartTransfer(void);
 void foo_init(void);
 ```
 
 After:
 
 ```c
-void uart_init_port(void);
-void dma_start_transfer(void);
+void UART_init_port(void);
+void DMA_start_transfer(void);
 void foo_init(void); // reported, but not fixed
 ```
 
@@ -148,8 +148,8 @@ name without a valid prefix, like `foo_init`, is reported without a fix, as the
 check can't know which prefix to add.
 
 - The expression is matched at the start of the name, and the longest match is
-  the prefix. Include the separator in the expression: with `(adc|dma|uart)`,
-  `uart_foo` is reported, as the rest of the name, `_foo`, starts with an
+  the prefix. Include the separator in the expression: with `(ADC|DMA|UART)`,
+  `UART_foo` is reported, as the rest of the name, `_foo`, starts with an
   underscore.
 - Expressions can have several parts, for example `[A-Z]{2,4}_[a-z]+_` for
   `UART_drv_`, or `[A-Z]+_[A-Z][A-Za-z0-9]*_` for `UART_Fifo_`.
