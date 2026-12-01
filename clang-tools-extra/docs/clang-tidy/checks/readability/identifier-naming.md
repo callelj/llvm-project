@@ -9,6 +9,8 @@ This check will try to enforce coding guidelines on the identifiers naming. It
 supports one of the following casing types and tries to convert from one to
 another if a mismatch is detected
 
+## Casing types
+
 Casing types include:
 
 - `lower_case`
@@ -20,29 +22,24 @@ Casing types include:
 - `aNy_CasE`
 - `Leading_upper_snake_case`
 
-It also supports a fixed prefix and suffix that will be prepended or appended
-to the identifiers, regardless of the casing.
-
-Many configuration options are available, in order to be able to create
-different rules for different kinds of identifiers. In general, the rules are
-falling back to a more generic rule if the specific case is not configured.
-
-The naming of virtual methods is reported where they occur in the base class,
-but not where they are overridden, as it can't be fixed locally there.
-This also applies for pseudo-override patterns like CRTP.
-
 `Leading_upper_snake_case` is a naming convention where the first word is
 capitalized followed by lower case word(s) separated by underscore(s) '\_'.
 Examples include: `Cap_snake_case`, `Cobra_case`, `Foo_bar_baz`,
 and `Master_copy_8gb`.
 
-Hungarian notation can be customized using different *HungarianPrefix*
-settings. The options and their corresponding values are:
+## Prefixes and suffixes
 
-- `Off` - the default setting
-- `On` - example: `int iVariable`
-- `LowerCase` - example: `int i_Variable`
-- `CamelCase` - example: `int IVariable`
+It also supports a fixed prefix and suffix that will be prepended or appended
+to the identifiers, regardless of the casing.
+
+Several prefixes can be accepted with `<Kind>PrefixRegexp`, see
+[Regular expressions](#readability-identifier-naming-regexps).
+
+## Configuring kinds of identifiers
+
+Many configuration options are available, in order to be able to create
+different rules for different kinds of identifiers. In general, the rules are
+falling back to a more generic rule if the specific case is not configured.
 
 The check only enforces style on kinds of identifiers which have been
 configured, so an empty config effectively disables it.
@@ -73,6 +70,22 @@ After:
 template <typename TypenameParameter>
 int function_declarations(TypenameParameter param_val, int param_count);
 ```
+
+## Virtual methods
+
+The naming of virtual methods is reported where they occur in the base class,
+but not where they are overridden, as it can't be fixed locally there.
+This also applies for pseudo-override patterns like CRTP.
+
+## Hungarian notation
+
+Hungarian notation can be customized using different *HungarianPrefix*
+settings. The options and their corresponding values are:
+
+- `Off` - the default setting
+- `On` - example: `int iVariable`
+- `LowerCase` - example: `int i_Variable`
+- `CamelCase` - example: `int IVariable`
 
 (readability-identifier-naming-regexps)=
 
