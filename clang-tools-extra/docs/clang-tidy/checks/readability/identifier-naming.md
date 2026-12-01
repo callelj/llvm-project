@@ -6,12 +6,10 @@
 Checks for identifiers naming style mismatch.
 
 This check will try to enforce coding guidelines on the identifiers naming. It
-supports one of the following casing types and tries to convert from one to
-another if a mismatch is detected
+supports one of the casing types listed below and tries to convert from one to
+another if a mismatch is detected.
 
 ## Casing types
-
-Casing types include:
 
 - `lower_case`
 - `UPPER_CASE`
@@ -29,19 +27,23 @@ and `Master_copy_8gb`.
 
 ## Prefixes and suffixes
 
-It also supports a fixed prefix and suffix that will be prepended or appended
-to the identifiers, regardless of the casing.
+The check also supports a fixed prefix and suffix that will be prepended or
+appended to the identifiers, regardless of the casing.
 
 Several prefixes can be accepted with `<Kind>PrefixRegexp`, see
 [Regular expressions](#readability-identifier-naming-regexps).
 
-Hungarian notation can be customized using different *HungarianPrefix*
-settings. The options and their corresponding values are:
+Hungarian notation, a prefix based on the type of the identifier, can be
+customized using different *HungarianPrefix* settings. The options and their
+corresponding values are:
 
 - `Off` - the default setting
 - `On` - example: `int iVariable`
 - `LowerCase` - example: `int i_Variable`
 - `CamelCase` - example: `int IVariable`
+
+See *The default mapping table of Hungarian Notation* and *Options for
+Hungarian Notation* below.
 
 ## Configuring different kinds of identifiers
 
@@ -79,9 +81,11 @@ template <typename TypenameParameter>
 int function_declarations(TypenameParameter param_val, int param_count);
 ```
 
+:::{note}
 The naming of virtual methods is reported where they occur in the base class,
 but not where they are overridden, as it can't be fixed locally there.
 This also applies for pseudo-override patterns like CRTP.
+:::
 
 (readability-identifier-naming-regexps)=
 
@@ -156,6 +160,10 @@ with a valid prefix but wrong case in the rest is fixed, keeping its prefix. A
 name without a valid prefix, like `foo_init`, is reported without a fix, as the
 check can't know which prefix to add.
 
+Names matching `<Kind>IgnoredRegexp` are skipped before the prefix is checked. If
+Hungarian notation is enabled, its prefix follows the matched prefix, and a
+`<Kind>Suffix` is checked at the end of the name.
+
 - The expression is matched at the start of the name, and the longest match is
   the prefix. Include the separator in the expression: with `(ADC|DMA|UART)`,
   `UART_foo` is reported, as the rest of the name, `_foo`, starts with an
@@ -166,9 +174,9 @@ check can't know which prefix to add.
   including local variables, parameters and members, so set `<Kind>PrefixRegexp`
   for specific kinds instead.
 - Setting both `<Kind>Prefix` and `<Kind>PrefixRegexp` for a kind, or an invalid
-  expression, is a configuration error. A `<Kind>Prefix` in a nested
-  `.clang-tidy` file does not override an inherited `<Kind>PrefixRegexp`; set
-  `<Kind>PrefixRegexp: ''` there as well.
+  expression, is a configuration error.
+- A `<Kind>Prefix` in a nested `.clang-tidy` file does not override an inherited
+  `<Kind>PrefixRegexp`. Set `<Kind>PrefixRegexp: ''` there as well.
 
 ## Options summary
 
