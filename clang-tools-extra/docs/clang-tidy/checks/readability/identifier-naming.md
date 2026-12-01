@@ -82,7 +82,7 @@ The `<Kind>IgnoredRegexp` and `<Kind>PrefixRegexp` options take regular
 expressions in POSIX extended syntax. Non-capturing groups, `(?:...)`, are not
 supported.
 
-### Ignoring names
+### Ignoring specific identifiers
 
 Names matching `<Kind>IgnoredRegexp` are not checked.
 
