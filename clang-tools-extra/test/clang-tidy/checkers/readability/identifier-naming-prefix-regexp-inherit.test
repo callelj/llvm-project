@@ -1,0 +1,30 @@
+// RUN: rm -rf %t && split-file %s %t
+// RUN: not clang-tidy %t/proj/prefix/x.c 2>&1 | FileCheck %s --check-prefix=CONFLICT
+// RUN: clang-tidy %t/proj/cleared/x.c 2>&1 | FileCheck %s --check-prefix=CLEARED
+
+// A literal prefix in a nested file does not override an inherited expression.
+// CONFLICT: error: 'GlobalFunctionPrefix' and 'GlobalFunctionPrefixRegexp' cannot both be set; ignoring 'GlobalFunctionPrefix' [clang-tidy-config]
+
+// Clearing the expression in the nested file switches to the literal prefix.
+// CLEARED-NOT: error:
+// CLEARED: x.c:2:6: warning: invalid case style for global function 'uart_ok' [readability-identifier-naming]
+
+//--- proj/.clang-tidy
+Checks: '-*,readability-identifier-naming'
+CheckOptions:
+  readability-identifier-naming.GlobalFunctionCase: lower_case
+  readability-identifier-naming.GlobalFunctionPrefixRegexp: '(adc|dma|uart)_'
+//--- proj/prefix/.clang-tidy
+InheritParentConfig: true
+CheckOptions:
+  readability-identifier-naming.GlobalFunctionPrefix: 'drv_'
+//--- proj/prefix/x.c
+void drv_ok(void) {}
+//--- proj/cleared/.clang-tidy
+InheritParentConfig: true
+CheckOptions:
+  readability-identifier-naming.GlobalFunctionPrefix: 'drv_'
+  readability-identifier-naming.GlobalFunctionPrefixRegexp: ''
+//--- proj/cleared/x.c
+void drv_ok(void) {}
+void uart_ok(void) {}

@@ -98,10 +98,11 @@ public:
     }
 
     /// Removes the prefix from the start of \p Name. Uses the prefix regular
-    /// expression if there is one, the literal \c Prefix otherwise. The removed
-    /// prefix is stored in \p Matched. Returns \c false if \p Name does not
-    /// start with a valid prefix.
-    bool consumePrefix(StringRef &Name, StringRef &Matched) const;
+    /// expression if there is one, the literal \c Prefix otherwise. Returns
+    /// \c false and leaves \p Name unchanged if \p Name does not start with a
+    /// valid prefix. If \p Matched is not null it is set to the removed prefix
+    /// on success.
+    bool consumePrefix(StringRef &Name, StringRef *Matched = nullptr) const;
   };
 
   struct HungarianNotation {

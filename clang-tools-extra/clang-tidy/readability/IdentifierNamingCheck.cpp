@@ -258,17 +258,21 @@ IdentifierNamingCheck::NamingStyle::NamingStyle(
 }
 
 bool IdentifierNamingCheck::NamingStyle::consumePrefix(
-    StringRef &Name, StringRef &Matched) const {
+    StringRef &Name, StringRef *Matched) const {
   if (hasPrefixRegexp()) {
     SmallVector<StringRef, 2> Matches;
     if (!PrefixRegexp.match(Name, &Matches))
       return false;
-    Matched = Matches[0];
-    Name = Name.drop_front(Matched.size());
+    if (Matched)
+      *Matched = Matches[0];
+    Name = Name.drop_front(Matches[0].size());
     return true;
   }
-  Matched = Prefix;
-  return Name.consume_front(Prefix);
+  if (!Name.consume_front(Prefix))
+    return false;
+  if (Matched)
+    *Matched = Prefix;
+  return true;
 }
 
 IdentifierNamingCheck::FileStyle IdentifierNamingCheck::getFileStyleFromOptions(
@@ -937,8 +941,7 @@ bool IdentifierNamingCheck::matchesStyle(
       llvm::Regex("^[A-Z]([a-z0-9_]*[a-z])*$"),
   };
 
-  StringRef MatchedPrefix;
-  if (!Style.consumePrefix(Name, MatchedPrefix))
+  if (!Style.consumePrefix(Name))
     return false;
   if (!((AllowTrailingUnderscore && Name.consume_back(Style.Suffix + "_")) ||
         Name.consume_back(Style.Suffix)))
@@ -1151,11 +1154,11 @@ std::string IdentifierNamingCheck::fixupWithStyle(
     const IdentifierNamingCheck::NamingStyle &Style,
     const IdentifierNamingCheck::HungarianNotationOption &HNOption,
     const Decl *D, bool AllowTrailingUnderscore) const {
-  // With a prefix regular expression the prefix to keep is the one the name
-  // already has. A name without a valid prefix cannot be fixed, as there is no
-  // way to know which prefix to add.
-  StringRef Prefix;
-  if (!Style.consumePrefix(Name, Prefix) && Style.hasPrefixRegexp())
+  // The prefix to keep is the one the name already has. With a prefix regular
+  // expression a name without a valid prefix cannot be fixed, as there is no
+  // way to know which prefix to add. A literal prefix is added if missing.
+  StringRef Prefix = Style.Prefix;
+  if (!Style.consumePrefix(Name, &Prefix) && Style.hasPrefixRegexp())
     return "";
   const bool KeepTrailingUnderscore =
       AllowTrailingUnderscore && Name.consume_back(Style.Suffix + "_");

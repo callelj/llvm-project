@@ -14,3 +14,7 @@
 void b_function() {}
 void a_function() {}
 // CHECK: :[[@LINE-1]]:6: warning: invalid case style for function 'a_function'; cannot be fixed automatically [readability-identifier-naming]
+
+// An invalid expression is an error, and the check then uses no prefix.
+int BadVar;
+// CHECK: :[[@LINE-1]]:5: warning: invalid case style for variable 'BadVar' [readability-identifier-naming]

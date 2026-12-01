@@ -89,8 +89,7 @@ The available options are summarized below:
 
 **Specific options**
 
-- [`<Kind>PrefixRegexp`](#readability-identifier-naming-default-prefix-regexp), available for every kind below, e.g.
-  `DefaultPrefixRegexp`
+- [`<Kind>PrefixRegexp`](#readability-identifier-naming-default-prefix-regexp) for every kind, described under `DefaultPrefixRegexp`
 - [`DefaultCase`](#readability-identifier-naming-default-case), [`DefaultPrefix`](#readability-identifier-naming-default-prefix),
   [`DefaultSuffix`](#readability-identifier-naming-default-suffix), [`DefaultIgnoredRegexp`](#readability-identifier-naming-default-ignored-regexp),
   [`DefaultHungarianPrefix`](#readability-identifier-naming-default-hungarian-prefix)
@@ -278,51 +277,52 @@ prefix with the given value (regardless of casing).
 
 ```{option} DefaultPrefixRegexp
 When defined, the check will ensure all names by default start with a prefix
-matching the given regular expression. Unlike {option}`DefaultPrefix`, this
-accepts several different prefixes, for example component names in C:
-`(adc|dma|uart)_`.
+matching the given regular expression.
 
-The option exists for every kind of identifier as `<Kind>PrefixRegexp`, for
-example `GlobalFunctionPrefixRegexp`. It can't be combined with the
-`<Kind>Prefix` option for the same kind; if both are set a configuration
-error is reported. An invalid regular expression is also a configuration error.
-When configurations are inherited from a parent directory, a `<Kind>Prefix` in
-a nested `.clang-tidy` file does not override a `<Kind>PrefixRegexp` from the
-parent. Set `<Kind>PrefixRegexp: ''` in the nested file to switch back to a
-literal prefix.
+Every kind of identifier has a `<Kind>PrefixRegexp` option, for example
+`GlobalFunctionPrefixRegexp`. It is an alternative to `<Kind>Prefix` that accepts
+several prefixes, such as component names in C. It is usually set for a
+specific kind, as `DefaultPrefixRegexp` applies to every kind without a style
+of its own, including local variables, parameters and members.
 
-The expression is anchored at the start of the name, and the matched text is
-the prefix. The rest of the name is checked against `<Kind>Case`,
-`<Kind>Suffix` and the other options as usual. Write the expression so that it
-ends where the prefix ends (e.g. `(adc|dma|uart)_`, not `[a-z_]+_`), because
-the rest of the name is checked against the case style.
+A name is valid if it starts with text matching the expression and the rest of
+the name matches the other options for the kind, such as `<Kind>Case` and
+`<Kind>Suffix`.
 
-A name with a valid prefix but wrong case in the rest of the name is fixed
-while keeping the prefix. A name without a valid prefix is reported, but no
-fix is offered, as the check can't know which prefix to add.
+- The expression is matched at the start of the name, and the longest match is
+  the prefix.
+- Include the separator in the expression: `(adc|dma|uart)_`. With
+  `(adc|dma|uart)`, `uart_foo` is reported, as the rest of the name, `_foo`,
+  starts with an underscore.
+- A name with a valid prefix but wrong case in the rest is fixed, keeping its
+  prefix. A name without a valid prefix is reported without a fix, as the check
+  can't know which prefix to add.
+- Setting both `<Kind>Prefix` and `<Kind>PrefixRegexp` for a kind, or an invalid
+  expression, is a configuration error.
+- The syntax is POSIX extended regular expressions. Non-capturing groups,
+  `(?:...)`, are not supported.
 
 Examples with `GlobalFunctionCase: lower_case` and
 `GlobalFunctionPrefixRegexp: '(adc|dma|uart)_'`:
 
-| Name            | Result                           |
-|-----------------|----------------------------------|
-| `uart_init`     | valid                            |
-| `uart_InitPort` | fixed to `uart_init_port`        |
-| `foo_init`      | reported, no fix                 |
+| Name            | Result                    |
+|-----------------|---------------------------|
+| `uart_init`     | valid                     |
+| `uart_InitPort` | fixed to `uart_init_port` |
+| `foo_init`      | reported, no fix          |
 
-The expression uses POSIX extended regular expression syntax. For example
-`{1,2}` and character classes such as `[[:upper:]]` are supported, while
-non-capturing groups such as `(?:...)` are not. The prefix can be made of
-several parts:
+More expressions and the prefixes they accept:
 
-| Expression              | Accepted prefixes                       |
-|-------------------------|-----------------------------------------|
-| `(adc\|dma\|uart)_`       | `adc_`, `dma_`, `uart_`                 |
-| `[A-Z]{2,4}_[a-z]+_`    | `UART_drv_`, `ADCX_core_`               |
-| `[A-Z]+_[A-Z][A-Za-z0-9]*_` | `UART_Fifo_`, `UART_Baud_`       |
+| Expression                  | Accepted prefixes          |
+|-----------------------------|----------------------------|
+| `[A-Z]{2,4}_[a-z]+_`        | `UART_drv_`, `ADCX_core_`  |
+| `[A-Z]+_[A-Z][A-Za-z0-9]*_` | `UART_Fifo_`, `UART_Baud_` |
 
-The matched prefix is the longest match at the start of the name, and the rest
-of the name is checked against `<Kind>Case` only.
+:::{note}
+A `<Kind>Prefix` in a nested `.clang-tidy` file does not override a
+`<Kind>PrefixRegexp` inherited from a parent directory. Set
+`<Kind>PrefixRegexp: ''` in the nested file as well to use the literal prefix.
+:::
 ```
 
 (readability-identifier-naming-default-ignored-regexp)=
