@@ -43,7 +43,7 @@ settings. The options and their corresponding values are:
 - `LowerCase` - example: `int i_Variable`
 - `CamelCase` - example: `int IVariable`
 
-## Configuring kinds of identifiers
+## Configuring different kinds of identifiers
 
 Many configuration options are available, in order to be able to create
 different rules for different kinds of identifiers. In general, the rules are
