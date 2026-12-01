@@ -105,9 +105,13 @@ After:
 void f(int A, int count, int ab);
 ```
 
-The expression has to match the whole name, so `AB` is not ignored. Put
-alternatives in a group, as in `(Foo|Bar)`: `Foo|Bar` only anchors `Foo` at the
-start and `Bar` at the end of the name, so it also ignores `Foobaz`.
+The expression has to match the whole identifier, so `AB` is not ignored. It is
+matched against the name as written, including any prefix and suffix. With a
+`GlobalVariablePrefix` of `g_`, `[A-Z]+` ignores `FOO` but not `g_FOO`, and
+`g_[A-Z]+` ignores `g_FOO`.
+
+Put alternatives in a group, as in `(Foo|Bar)`: `Foo|Bar` only anchors `Foo` at
+the start and `Bar` at the end of the name, so it also ignores `Foobaz`.
 
 ### Accepting several prefixes
 
