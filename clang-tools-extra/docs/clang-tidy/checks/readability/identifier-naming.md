@@ -78,48 +78,52 @@ int function_declarations(TypenameParameter param_val, int param_count);
 
 ## Prefix regular expressions
 
-`<Kind>PrefixRegexp` accepts several prefixes for one kind of identifier, such
-as component names in C. `<Kind>Prefix` accepts only one. For example, with
-`GlobalFunctionCase: lower_case` and
-`GlobalFunctionPrefixRegexp: '(adc|dma|uart)_'`:
+`<Kind>PrefixRegexp` is an alternative to `<Kind>Prefix` that accepts several
+prefixes for one kind of identifier, such as component names in C.
 
-| Name            | Result                    |
-|-----------------|---------------------------|
-| `uart_init`     | valid                     |
-| `uart_InitPort` | fixed to `uart_init_port` |
-| `foo_init`      | reported, no fix          |
+For example using values of:
+
+- [`GlobalFunctionCase`](#readability-identifier-naming-global-function-case) of `lower_case`
+- [`GlobalFunctionPrefixRegexp`](#readability-identifier-naming-global-function-prefix-regexp) of `(adc|dma|uart)_`
+
+Identifies and transforms global function names as follows:
+
+Before:
+
+```c
+void uart_InitPort(void);
+void dma_StartTransfer(void);
+void foo_init(void);
+```
+
+After:
+
+```c
+void uart_init_port(void);
+void dma_start_transfer(void);
+void foo_init(void); // reported, but not fixed
+```
 
 A name is valid if it starts with text matching the expression and the rest of
-the name matches the other options for the kind, such as `<Kind>Case`.
+the name matches the other options for the kind, such as `<Kind>Case`. A name
+with a valid prefix but wrong case in the rest is fixed, keeping its prefix. A
+name without a valid prefix, like `foo_init`, is reported without a fix, as the
+check can't know which prefix to add.
 
 - The expression is matched at the start of the name, and the longest match is
-  the prefix.
-- Include the separator in the expression: `(adc|dma|uart)_`. With
-  `(adc|dma|uart)`, `uart_foo` is reported, as the rest of the name, `_foo`,
-  starts with an underscore.
-- A name with a valid prefix but wrong case in the rest is fixed, keeping its
-  prefix. A name without a valid prefix is reported without a fix, as the check
-  can't know which prefix to add.
+  the prefix. Include the separator in the expression: with `(adc|dma|uart)`,
+  `uart_foo` is reported, as the rest of the name, `_foo`, starts with an
+  underscore.
+- Expressions can have several parts, for example `[A-Z]{2,4}_[a-z]+_` for
+  `UART_drv_`, or `[A-Z]+_[A-Z][A-Za-z0-9]*_` for `UART_Fifo_`. The syntax is
+  POSIX extended regular expressions, so `(?:...)` is not supported.
 - `DefaultPrefixRegexp` applies to every kind without a style of its own,
   including local variables, parameters and members, so set `<Kind>PrefixRegexp`
   for specific kinds instead.
 - Setting both `<Kind>Prefix` and `<Kind>PrefixRegexp` for a kind, or an invalid
-  expression, is a configuration error.
-- The syntax is POSIX extended regular expressions. Non-capturing groups,
-  `(?:...)`, are not supported.
-
-More expressions and the prefixes they accept:
-
-| Expression                  | Accepted prefixes          |
-|-----------------------------|----------------------------|
-| `[A-Z]{2,4}_[a-z]+_`        | `UART_drv_`, `ADCX_core_`  |
-| `[A-Z]+_[A-Z][A-Za-z0-9]*_` | `UART_Fifo_`, `UART_Baud_` |
-
-:::{note}
-A `<Kind>Prefix` in a nested `.clang-tidy` file does not override a
-`<Kind>PrefixRegexp` inherited from a parent directory. Set
-`<Kind>PrefixRegexp: ''` in the nested file as well to use the literal prefix.
-:::
+  expression, is a configuration error. A `<Kind>Prefix` in a nested
+  `.clang-tidy` file does not override an inherited `<Kind>PrefixRegexp`; set
+  `<Kind>PrefixRegexp: ''` there as well.
 
 ## Options summary
 
@@ -137,169 +141,169 @@ The available options are summarized below:
 **Specific options**
 
 - [`<Kind>PrefixRegexp`](#readability-identifier-naming-default-prefix-regexp) for every kind, described under `DefaultPrefixRegexp`
-- [`DefaultCase`](#readability-identifier-naming-default-case), [`DefaultPrefix`](#readability-identifier-naming-default-prefix),
+- [`DefaultCase`](#readability-identifier-naming-default-case), [`DefaultPrefix`](#readability-identifier-naming-default-prefix), [`DefaultPrefixRegexp`](#readability-identifier-naming-default-prefix-regexp),
   [`DefaultSuffix`](#readability-identifier-naming-default-suffix), [`DefaultIgnoredRegexp`](#readability-identifier-naming-default-ignored-regexp),
   [`DefaultHungarianPrefix`](#readability-identifier-naming-default-hungarian-prefix)
-- [`AbstractClassCase`](#readability-identifier-naming-abstract-class-case), [`AbstractClassPrefix`](#readability-identifier-naming-abstract-class-prefix),
+- [`AbstractClassCase`](#readability-identifier-naming-abstract-class-case), [`AbstractClassPrefix`](#readability-identifier-naming-abstract-class-prefix), [`AbstractClassPrefixRegexp`](#readability-identifier-naming-abstract-class-prefix-regexp),
   [`AbstractClassSuffix`](#readability-identifier-naming-abstract-class-suffix), [`AbstractClassIgnoredRegexp`](#readability-identifier-naming-abstract-class-ignored-regexp),
   [`AbstractClassHungarianPrefix`](#readability-identifier-naming-abstract-class-hungarian-prefix)
-- [`ClassCase`](#readability-identifier-naming-class-case), [`ClassPrefix`](#readability-identifier-naming-class-prefix), [`ClassSuffix`](#readability-identifier-naming-class-suffix),
+- [`ClassCase`](#readability-identifier-naming-class-case), [`ClassPrefix`](#readability-identifier-naming-class-prefix), [`ClassPrefixRegexp`](#readability-identifier-naming-class-prefix-regexp), [`ClassSuffix`](#readability-identifier-naming-class-suffix),
   [`ClassIgnoredRegexp`](#readability-identifier-naming-class-ignored-regexp), [`ClassHungarianPrefix`](#readability-identifier-naming-class-hungarian-prefix)
-- [`ClassConstexprCase`](#readability-identifier-naming-class-constexpr-case), [`ClassConstexprPrefix`](#readability-identifier-naming-class-constexpr-prefix),
+- [`ClassConstexprCase`](#readability-identifier-naming-class-constexpr-case), [`ClassConstexprPrefix`](#readability-identifier-naming-class-constexpr-prefix), [`ClassConstexprPrefixRegexp`](#readability-identifier-naming-class-constexpr-prefix-regexp),
   [`ClassConstexprSuffix`](#readability-identifier-naming-class-constexpr-suffix), [`ClassConstexprIgnoredRegexp`](#readability-identifier-naming-class-constexpr-ignored-regexp),
   [`ClassConstexprHungarianPrefix`](#readability-identifier-naming-class-constexpr-hungarian-prefix)
-- [`ClassConstantCase`](#readability-identifier-naming-class-constant-case), [`ClassConstantPrefix`](#readability-identifier-naming-class-constant-prefix),
+- [`ClassConstantCase`](#readability-identifier-naming-class-constant-case), [`ClassConstantPrefix`](#readability-identifier-naming-class-constant-prefix), [`ClassConstantPrefixRegexp`](#readability-identifier-naming-class-constant-prefix-regexp),
   [`ClassConstantSuffix`](#readability-identifier-naming-class-constant-suffix), [`ClassConstantIgnoredRegexp`](#readability-identifier-naming-class-constant-ignored-regexp),
   [`ClassConstantHungarianPrefix`](#readability-identifier-naming-class-constant-hungarian-prefix)
-- [`ClassMemberCase`](#readability-identifier-naming-class-member-case), [`ClassMemberPrefix`](#readability-identifier-naming-class-member-prefix),
+- [`ClassMemberCase`](#readability-identifier-naming-class-member-case), [`ClassMemberPrefix`](#readability-identifier-naming-class-member-prefix), [`ClassMemberPrefixRegexp`](#readability-identifier-naming-class-member-prefix-regexp),
   [`ClassMemberSuffix`](#readability-identifier-naming-class-member-suffix), [`ClassMemberIgnoredRegexp`](#readability-identifier-naming-class-member-ignored-regexp),
   [`ClassMemberHungarianPrefix`](#readability-identifier-naming-class-member-hungarian-prefix)
-- [`ClassMethodCase`](#readability-identifier-naming-class-method-case), [`ClassMethodPrefix`](#readability-identifier-naming-class-method-prefix),
+- [`ClassMethodCase`](#readability-identifier-naming-class-method-case), [`ClassMethodPrefix`](#readability-identifier-naming-class-method-prefix), [`ClassMethodPrefixRegexp`](#readability-identifier-naming-class-method-prefix-regexp),
   [`ClassMethodSuffix`](#readability-identifier-naming-class-method-suffix), [`ClassMethodIgnoredRegexp`](#readability-identifier-naming-class-method-ignored-regexp)
-- [`ConceptCase`](#readability-identifier-naming-concept-case), [`ConceptPrefix`](#readability-identifier-naming-concept-prefix), [`ConceptSuffix`](#readability-identifier-naming-concept-suffix),
+- [`ConceptCase`](#readability-identifier-naming-concept-case), [`ConceptPrefix`](#readability-identifier-naming-concept-prefix), [`ConceptPrefixRegexp`](#readability-identifier-naming-concept-prefix-regexp), [`ConceptSuffix`](#readability-identifier-naming-concept-suffix),
   [`ConceptIgnoredRegexp`](#readability-identifier-naming-concept-ignored-regexp)
-- [`ConstantCase`](#readability-identifier-naming-constant-case), [`ConstantPrefix`](#readability-identifier-naming-constant-prefix), [`ConstantSuffix`](#readability-identifier-naming-constant-suffix),
+- [`ConstantCase`](#readability-identifier-naming-constant-case), [`ConstantPrefix`](#readability-identifier-naming-constant-prefix), [`ConstantPrefixRegexp`](#readability-identifier-naming-constant-prefix-regexp), [`ConstantSuffix`](#readability-identifier-naming-constant-suffix),
   [`ConstantIgnoredRegexp`](#readability-identifier-naming-constant-ignored-regexp), [`ConstantHungarianPrefix`](#readability-identifier-naming-constant-hungarian-prefix)
-- [`ConstantMemberCase`](#readability-identifier-naming-constant-member-case), [`ConstantMemberPrefix`](#readability-identifier-naming-constant-member-prefix),
+- [`ConstantMemberCase`](#readability-identifier-naming-constant-member-case), [`ConstantMemberPrefix`](#readability-identifier-naming-constant-member-prefix), [`ConstantMemberPrefixRegexp`](#readability-identifier-naming-constant-member-prefix-regexp),
   [`ConstantMemberSuffix`](#readability-identifier-naming-constant-member-suffix), [`ConstantMemberIgnoredRegexp`](#readability-identifier-naming-constant-member-ignored-regexp),
   [`ConstantMemberHungarianPrefix`](#readability-identifier-naming-constant-member-hungarian-prefix)
-- [`ConstantParameterCase`](#readability-identifier-naming-constant-parameter-case), [`ConstantParameterPrefix`](#readability-identifier-naming-constant-parameter-prefix),
+- [`ConstantParameterCase`](#readability-identifier-naming-constant-parameter-case), [`ConstantParameterPrefix`](#readability-identifier-naming-constant-parameter-prefix), [`ConstantParameterPrefixRegexp`](#readability-identifier-naming-constant-parameter-prefix-regexp),
   [`ConstantParameterSuffix`](#readability-identifier-naming-constant-parameter-suffix), [`ConstantParameterIgnoredRegexp`](#readability-identifier-naming-constant-parameter-ignored-regexp),
   [`ConstantParameterHungarianPrefix`](#readability-identifier-naming-constant-parameter-hungarian-prefix)
 - [`ConstantPointerParameterCase`](#readability-identifier-naming-constant-pointer-parameter-case),
-  [`ConstantPointerParameterPrefix`](#readability-identifier-naming-constant-pointer-parameter-prefix),
+  [`ConstantPointerParameterPrefix`](#readability-identifier-naming-constant-pointer-parameter-prefix), [`ConstantPointerParameterPrefixRegexp`](#readability-identifier-naming-constant-pointer-parameter-prefix-regexp),
   [`ConstantPointerParameterSuffix`](#readability-identifier-naming-constant-pointer-parameter-suffix),
   [`ConstantPointerParameterIgnoredRegexp`](#readability-identifier-naming-constant-pointer-parameter-ignored-regexp),
   [`ConstantPointerParameterHungarianPrefix`](#readability-identifier-naming-constant-pointer-parameter-hungarian-prefix)
-- [`ConstexprFunctionCase`](#readability-identifier-naming-constexpr-function-case), [`ConstexprFunctionPrefix`](#readability-identifier-naming-constexpr-function-prefix),
+- [`ConstexprFunctionCase`](#readability-identifier-naming-constexpr-function-case), [`ConstexprFunctionPrefix`](#readability-identifier-naming-constexpr-function-prefix), [`ConstexprFunctionPrefixRegexp`](#readability-identifier-naming-constexpr-function-prefix-regexp),
   [`ConstexprFunctionSuffix`](#readability-identifier-naming-constexpr-function-suffix), [`ConstexprFunctionIgnoredRegexp`](#readability-identifier-naming-constexpr-function-ignored-regexp)
-- [`ConstexprMethodCase`](#readability-identifier-naming-constexpr-method-case), [`ConstexprMethodPrefix`](#readability-identifier-naming-constexpr-method-prefix),
+- [`ConstexprMethodCase`](#readability-identifier-naming-constexpr-method-case), [`ConstexprMethodPrefix`](#readability-identifier-naming-constexpr-method-prefix), [`ConstexprMethodPrefixRegexp`](#readability-identifier-naming-constexpr-method-prefix-regexp),
   [`ConstexprMethodSuffix`](#readability-identifier-naming-constexpr-method-suffix), [`ConstexprMethodIgnoredRegexp`](#readability-identifier-naming-constexpr-method-ignored-regexp)
-- [`ConstexprVariableCase`](#readability-identifier-naming-constexpr-variable-case), [`ConstexprVariablePrefix`](#readability-identifier-naming-constexpr-variable-prefix),
+- [`ConstexprVariableCase`](#readability-identifier-naming-constexpr-variable-case), [`ConstexprVariablePrefix`](#readability-identifier-naming-constexpr-variable-prefix), [`ConstexprVariablePrefixRegexp`](#readability-identifier-naming-constexpr-variable-prefix-regexp),
   [`ConstexprVariableSuffix`](#readability-identifier-naming-constexpr-variable-suffix), [`ConstexprVariableIgnoredRegexp`](#readability-identifier-naming-constexpr-variable-ignored-regexp),
   [`ConstexprVariableHungarianPrefix`](#readability-identifier-naming-constexpr-variable-hungarian-prefix)
-- [`EnumCase`](#readability-identifier-naming-enum-case), [`EnumPrefix`](#readability-identifier-naming-enum-prefix), [`EnumSuffix`](#readability-identifier-naming-enum-suffix),
+- [`EnumCase`](#readability-identifier-naming-enum-case), [`EnumPrefix`](#readability-identifier-naming-enum-prefix), [`EnumPrefixRegexp`](#readability-identifier-naming-enum-prefix-regexp), [`EnumSuffix`](#readability-identifier-naming-enum-suffix),
   [`EnumIgnoredRegexp`](#readability-identifier-naming-enum-ignored-regexp)
-- [`EnumConstantCase`](#readability-identifier-naming-enum-constant-case), [`EnumConstantPrefix`](#readability-identifier-naming-enum-constant-prefix),
+- [`EnumConstantCase`](#readability-identifier-naming-enum-constant-case), [`EnumConstantPrefix`](#readability-identifier-naming-enum-constant-prefix), [`EnumConstantPrefixRegexp`](#readability-identifier-naming-enum-constant-prefix-regexp),
   [`EnumConstantSuffix`](#readability-identifier-naming-enum-constant-suffix), [`EnumConstantIgnoredRegexp`](#readability-identifier-naming-enum-constant-ignored-regexp),
   [`EnumConstantHungarianPrefix`](#readability-identifier-naming-enum-constant-hungarian-prefix)
-- [`FunctionCase`](#readability-identifier-naming-function-case), [`FunctionPrefix`](#readability-identifier-naming-function-prefix), [`FunctionSuffix`](#readability-identifier-naming-function-suffix),
+- [`FunctionCase`](#readability-identifier-naming-function-case), [`FunctionPrefix`](#readability-identifier-naming-function-prefix), [`FunctionPrefixRegexp`](#readability-identifier-naming-function-prefix-regexp), [`FunctionSuffix`](#readability-identifier-naming-function-suffix),
   [`FunctionIgnoredRegexp`](#readability-identifier-naming-function-ignored-regexp)
 - [`GlobalConstexprVariableCase`](#readability-identifier-naming-global-constexpr-variable-case),
-  [`GlobalConstexprVariablePrefix`](#readability-identifier-naming-global-constexpr-variable-prefix),
+  [`GlobalConstexprVariablePrefix`](#readability-identifier-naming-global-constexpr-variable-prefix), [`GlobalConstexprVariablePrefixRegexp`](#readability-identifier-naming-global-constexpr-variable-prefix-regexp),
   [`GlobalConstexprVariableSuffix`](#readability-identifier-naming-global-constexpr-variable-suffix),
   [`GlobalConstexprVariableIgnoredRegexp`](#readability-identifier-naming-global-constexpr-variable-ignored-regexp),
   [`GlobalConstexprVariableHungarianPrefix`](#readability-identifier-naming-global-constexpr-variable-hungarian-prefix)
-- [`GlobalConstantCase`](#readability-identifier-naming-global-constant-case), [`GlobalConstantPrefix`](#readability-identifier-naming-global-constant-prefix),
+- [`GlobalConstantCase`](#readability-identifier-naming-global-constant-case), [`GlobalConstantPrefix`](#readability-identifier-naming-global-constant-prefix), [`GlobalConstantPrefixRegexp`](#readability-identifier-naming-global-constant-prefix-regexp),
   [`GlobalConstantSuffix`](#readability-identifier-naming-global-constant-suffix), [`GlobalConstantIgnoredRegexp`](#readability-identifier-naming-global-constant-ignored-regexp),
   [`GlobalConstantHungarianPrefix`](#readability-identifier-naming-global-constant-hungarian-prefix)
 - [`GlobalConstantPointerCase`](#readability-identifier-naming-global-constant-pointer-case),
-  [`GlobalConstantPointerPrefix`](#readability-identifier-naming-global-constant-pointer-prefix),
+  [`GlobalConstantPointerPrefix`](#readability-identifier-naming-global-constant-pointer-prefix), [`GlobalConstantPointerPrefixRegexp`](#readability-identifier-naming-global-constant-pointer-prefix-regexp),
   [`GlobalConstantPointerSuffix`](#readability-identifier-naming-global-constant-pointer-suffix),
   [`GlobalConstantPointerIgnoredRegexp`](#readability-identifier-naming-global-constant-pointer-ignored-regexp),
   [`GlobalConstantPointerHungarianPrefix`](#readability-identifier-naming-global-constant-pointer-hungarian-prefix)
-- [`GlobalFunctionCase`](#readability-identifier-naming-global-function-case), [`GlobalFunctionPrefix`](#readability-identifier-naming-global-function-prefix),
+- [`GlobalFunctionCase`](#readability-identifier-naming-global-function-case), [`GlobalFunctionPrefix`](#readability-identifier-naming-global-function-prefix), [`GlobalFunctionPrefixRegexp`](#readability-identifier-naming-global-function-prefix-regexp),
   [`GlobalFunctionSuffix`](#readability-identifier-naming-global-function-suffix), [`GlobalFunctionIgnoredRegexp`](#readability-identifier-naming-global-function-ignored-regexp)
-- [`GlobalPointerCase`](#readability-identifier-naming-global-pointer-case), [`GlobalPointerPrefix`](#readability-identifier-naming-global-pointer-prefix),
+- [`GlobalPointerCase`](#readability-identifier-naming-global-pointer-case), [`GlobalPointerPrefix`](#readability-identifier-naming-global-pointer-prefix), [`GlobalPointerPrefixRegexp`](#readability-identifier-naming-global-pointer-prefix-regexp),
   [`GlobalPointerSuffix`](#readability-identifier-naming-global-pointer-suffix), [`GlobalPointerIgnoredRegexp`](#readability-identifier-naming-global-pointer-ignored-regexp),
   [`GlobalPointerHungarianPrefix`](#readability-identifier-naming-global-pointer-hungarian-prefix)
-- [`GlobalVariableCase`](#readability-identifier-naming-global-variable-case), [`GlobalVariablePrefix`](#readability-identifier-naming-global-variable-prefix),
+- [`GlobalVariableCase`](#readability-identifier-naming-global-variable-case), [`GlobalVariablePrefix`](#readability-identifier-naming-global-variable-prefix), [`GlobalVariablePrefixRegexp`](#readability-identifier-naming-global-variable-prefix-regexp),
   [`GlobalVariableSuffix`](#readability-identifier-naming-global-variable-suffix), [`GlobalVariableIgnoredRegexp`](#readability-identifier-naming-global-variable-ignored-regexp),
   [`GlobalVariableHungarianPrefix`](#readability-identifier-naming-global-variable-hungarian-prefix)
-- [`InlineNamespaceCase`](#readability-identifier-naming-inline-namespace-case), [`InlineNamespacePrefix`](#readability-identifier-naming-inline-namespace-prefix),
+- [`InlineNamespaceCase`](#readability-identifier-naming-inline-namespace-case), [`InlineNamespacePrefix`](#readability-identifier-naming-inline-namespace-prefix), [`InlineNamespacePrefixRegexp`](#readability-identifier-naming-inline-namespace-prefix-regexp),
   [`InlineNamespaceSuffix`](#readability-identifier-naming-inline-namespace-suffix), [`InlineNamespaceIgnoredRegexp`](#readability-identifier-naming-inline-namespace-ignored-regexp)
-- [`LambdaCaptureCase`](#readability-identifier-naming-lambda-capture-case), [`LambdaCapturePrefix`](#readability-identifier-naming-lambda-capture-prefix),
+- [`LambdaCaptureCase`](#readability-identifier-naming-lambda-capture-case), [`LambdaCapturePrefix`](#readability-identifier-naming-lambda-capture-prefix), [`LambdaCapturePrefixRegexp`](#readability-identifier-naming-lambda-capture-prefix-regexp),
   [`LambdaCaptureSuffix`](#readability-identifier-naming-lambda-capture-suffix), [`LambdaCaptureIgnoredRegexp`](#readability-identifier-naming-lambda-capture-ignored-regexp),
   [`LambdaCaptureHungarianPrefix`](#readability-identifier-naming-lambda-capture-hungarian-prefix)
 - [`LocalConstexprVariableCase`](#readability-identifier-naming-local-constexpr-variable-case),
-  [`LocalConstexprVariablePrefix`](#readability-identifier-naming-local-constexpr-variable-prefix),
+  [`LocalConstexprVariablePrefix`](#readability-identifier-naming-local-constexpr-variable-prefix), [`LocalConstexprVariablePrefixRegexp`](#readability-identifier-naming-local-constexpr-variable-prefix-regexp),
   [`LocalConstexprVariableSuffix`](#readability-identifier-naming-local-constexpr-variable-suffix),
   [`LocalConstexprVariableIgnoredRegexp`](#readability-identifier-naming-local-constexpr-variable-ignored-regexp),
   [`LocalConstexprVariableHungarianPrefix`](#readability-identifier-naming-local-constexpr-variable-hungarian-prefix)
-- [`LocalConstantCase`](#readability-identifier-naming-local-constant-case), [`LocalConstantPrefix`](#readability-identifier-naming-local-constant-prefix),
+- [`LocalConstantCase`](#readability-identifier-naming-local-constant-case), [`LocalConstantPrefix`](#readability-identifier-naming-local-constant-prefix), [`LocalConstantPrefixRegexp`](#readability-identifier-naming-local-constant-prefix-regexp),
   [`LocalConstantSuffix`](#readability-identifier-naming-local-constant-suffix), [`LocalConstantIgnoredRegexp`](#readability-identifier-naming-local-constant-ignored-regexp),
   [`LocalConstantHungarianPrefix`](#readability-identifier-naming-local-constant-hungarian-prefix)
 - [`LocalConstantPointerCase`](#readability-identifier-naming-local-constant-pointer-case),
-  [`LocalConstantPointerPrefix`](#readability-identifier-naming-local-constant-pointer-prefix),
+  [`LocalConstantPointerPrefix`](#readability-identifier-naming-local-constant-pointer-prefix), [`LocalConstantPointerPrefixRegexp`](#readability-identifier-naming-local-constant-pointer-prefix-regexp),
   [`LocalConstantPointerSuffix`](#readability-identifier-naming-local-constant-pointer-suffix),
   [`LocalConstantPointerIgnoredRegexp`](#readability-identifier-naming-local-constant-pointer-ignored-regexp),
   [`LocalConstantPointerHungarianPrefix`](#readability-identifier-naming-local-constant-pointer-hungarian-prefix)
-- [`LocalPointerCase`](#readability-identifier-naming-local-pointer-case), [`LocalPointerPrefix`](#readability-identifier-naming-local-pointer-prefix),
+- [`LocalPointerCase`](#readability-identifier-naming-local-pointer-case), [`LocalPointerPrefix`](#readability-identifier-naming-local-pointer-prefix), [`LocalPointerPrefixRegexp`](#readability-identifier-naming-local-pointer-prefix-regexp),
   [`LocalPointerSuffix`](#readability-identifier-naming-local-pointer-suffix), [`LocalPointerIgnoredRegexp`](#readability-identifier-naming-local-pointer-ignored-regexp),
   [`LocalPointerHungarianPrefix`](#readability-identifier-naming-local-pointer-hungarian-prefix)
-- [`LocalVariableCase`](#readability-identifier-naming-local-variable-case), [`LocalVariablePrefix`](#readability-identifier-naming-local-variable-prefix),
+- [`LocalVariableCase`](#readability-identifier-naming-local-variable-case), [`LocalVariablePrefix`](#readability-identifier-naming-local-variable-prefix), [`LocalVariablePrefixRegexp`](#readability-identifier-naming-local-variable-prefix-regexp),
   [`LocalVariableSuffix`](#readability-identifier-naming-local-variable-suffix), [`LocalVariableIgnoredRegexp`](#readability-identifier-naming-local-variable-ignored-regexp),
   [`LocalVariableHungarianPrefix`](#readability-identifier-naming-local-variable-hungarian-prefix)
-- [`MacroDefinitionCase`](#readability-identifier-naming-macro-definition-case), [`MacroDefinitionPrefix`](#readability-identifier-naming-macro-definition-prefix),
+- [`MacroDefinitionCase`](#readability-identifier-naming-macro-definition-case), [`MacroDefinitionPrefix`](#readability-identifier-naming-macro-definition-prefix), [`MacroDefinitionPrefixRegexp`](#readability-identifier-naming-macro-definition-prefix-regexp),
   [`MacroDefinitionSuffix`](#readability-identifier-naming-macro-definition-suffix), [`MacroDefinitionIgnoredRegexp`](#readability-identifier-naming-macro-definition-ignored-regexp)
-- [`MemberCase`](#readability-identifier-naming-member-case), [`MemberPrefix`](#readability-identifier-naming-member-prefix), [`MemberSuffix`](#readability-identifier-naming-member-suffix),
+- [`MemberCase`](#readability-identifier-naming-member-case), [`MemberPrefix`](#readability-identifier-naming-member-prefix), [`MemberPrefixRegexp`](#readability-identifier-naming-member-prefix-regexp), [`MemberSuffix`](#readability-identifier-naming-member-suffix),
   [`MemberIgnoredRegexp`](#readability-identifier-naming-member-ignored-regexp), [`MemberHungarianPrefix`](#readability-identifier-naming-member-hungarian-prefix)
-- [`MethodCase`](#readability-identifier-naming-method-case), [`MethodPrefix`](#readability-identifier-naming-method-prefix), [`MethodSuffix`](#readability-identifier-naming-method-suffix),
+- [`MethodCase`](#readability-identifier-naming-method-case), [`MethodPrefix`](#readability-identifier-naming-method-prefix), [`MethodPrefixRegexp`](#readability-identifier-naming-method-prefix-regexp), [`MethodSuffix`](#readability-identifier-naming-method-suffix),
   [`MethodIgnoredRegexp`](#readability-identifier-naming-method-ignored-regexp)
-- [`NamespaceCase`](#readability-identifier-naming-namespace-case), [`NamespacePrefix`](#readability-identifier-naming-namespace-prefix),
+- [`NamespaceCase`](#readability-identifier-naming-namespace-case), [`NamespacePrefix`](#readability-identifier-naming-namespace-prefix), [`NamespacePrefixRegexp`](#readability-identifier-naming-namespace-prefix-regexp),
   [`NamespaceSuffix`](#readability-identifier-naming-namespace-suffix), [`NamespaceIgnoredRegexp`](#readability-identifier-naming-namespace-ignored-regexp)
-- [`ParameterCase`](#readability-identifier-naming-parameter-case), [`ParameterPrefix`](#readability-identifier-naming-parameter-prefix),
+- [`ParameterCase`](#readability-identifier-naming-parameter-case), [`ParameterPrefix`](#readability-identifier-naming-parameter-prefix), [`ParameterPrefixRegexp`](#readability-identifier-naming-parameter-prefix-regexp),
   [`ParameterSuffix`](#readability-identifier-naming-parameter-suffix), [`ParameterIgnoredRegexp`](#readability-identifier-naming-parameter-ignored-regexp),
   [`ParameterHungarianPrefix`](#readability-identifier-naming-parameter-hungarian-prefix)
-- [`ParameterPackCase`](#readability-identifier-naming-parameter-pack-case), [`ParameterPackPrefix`](#readability-identifier-naming-parameter-pack-prefix),
+- [`ParameterPackCase`](#readability-identifier-naming-parameter-pack-case), [`ParameterPackPrefix`](#readability-identifier-naming-parameter-pack-prefix), [`ParameterPackPrefixRegexp`](#readability-identifier-naming-parameter-pack-prefix-regexp),
   [`ParameterPackSuffix`](#readability-identifier-naming-parameter-pack-suffix), [`ParameterPackIgnoredRegexp`](#readability-identifier-naming-parameter-pack-ignored-regexp)
-- [`PointerParameterCase`](#readability-identifier-naming-pointer-parameter-case), [`PointerParameterPrefix`](#readability-identifier-naming-pointer-parameter-prefix),
+- [`PointerParameterCase`](#readability-identifier-naming-pointer-parameter-case), [`PointerParameterPrefix`](#readability-identifier-naming-pointer-parameter-prefix), [`PointerParameterPrefixRegexp`](#readability-identifier-naming-pointer-parameter-prefix-regexp),
   [`PointerParameterSuffix`](#readability-identifier-naming-pointer-parameter-suffix), [`PointerParameterIgnoredRegexp`](#readability-identifier-naming-pointer-parameter-ignored-regexp),
   [`PointerParameterHungarianPrefix`](#readability-identifier-naming-pointer-parameter-hungarian-prefix)
-- [`PrivateMemberCase`](#readability-identifier-naming-private-member-case), [`PrivateMemberPrefix`](#readability-identifier-naming-private-member-prefix),
+- [`PrivateMemberCase`](#readability-identifier-naming-private-member-case), [`PrivateMemberPrefix`](#readability-identifier-naming-private-member-prefix), [`PrivateMemberPrefixRegexp`](#readability-identifier-naming-private-member-prefix-regexp),
   [`PrivateMemberSuffix`](#readability-identifier-naming-private-member-suffix), [`PrivateMemberIgnoredRegexp`](#readability-identifier-naming-private-member-ignored-regexp),
   [`PrivateMemberHungarianPrefix`](#readability-identifier-naming-private-member-hungarian-prefix)
-- [`PrivateMethodCase`](#readability-identifier-naming-private-method-case), [`PrivateMethodPrefix`](#readability-identifier-naming-private-method-prefix),
+- [`PrivateMethodCase`](#readability-identifier-naming-private-method-case), [`PrivateMethodPrefix`](#readability-identifier-naming-private-method-prefix), [`PrivateMethodPrefixRegexp`](#readability-identifier-naming-private-method-prefix-regexp),
   [`PrivateMethodSuffix`](#readability-identifier-naming-private-method-suffix), [`PrivateMethodIgnoredRegexp`](#readability-identifier-naming-private-method-ignored-regexp)
-- [`ProtectedMemberCase`](#readability-identifier-naming-protected-member-case), [`ProtectedMemberPrefix`](#readability-identifier-naming-protected-member-prefix),
+- [`ProtectedMemberCase`](#readability-identifier-naming-protected-member-case), [`ProtectedMemberPrefix`](#readability-identifier-naming-protected-member-prefix), [`ProtectedMemberPrefixRegexp`](#readability-identifier-naming-protected-member-prefix-regexp),
   [`ProtectedMemberSuffix`](#readability-identifier-naming-protected-member-suffix), [`ProtectedMemberIgnoredRegexp`](#readability-identifier-naming-protected-member-ignored-regexp),
   [`ProtectedMemberHungarianPrefix`](#readability-identifier-naming-protected-member-hungarian-prefix)
-- [`ProtectedMethodCase`](#readability-identifier-naming-protected-method-case), [`ProtectedMethodPrefix`](#readability-identifier-naming-protected-method-prefix),
+- [`ProtectedMethodCase`](#readability-identifier-naming-protected-method-case), [`ProtectedMethodPrefix`](#readability-identifier-naming-protected-method-prefix), [`ProtectedMethodPrefixRegexp`](#readability-identifier-naming-protected-method-prefix-regexp),
   [`ProtectedMethodSuffix`](#readability-identifier-naming-protected-method-suffix), [`ProtectedMethodIgnoredRegexp`](#readability-identifier-naming-protected-method-ignored-regexp)
-- [`PublicMemberCase`](#readability-identifier-naming-public-member-case), [`PublicMemberPrefix`](#readability-identifier-naming-public-member-prefix),
+- [`PublicMemberCase`](#readability-identifier-naming-public-member-case), [`PublicMemberPrefix`](#readability-identifier-naming-public-member-prefix), [`PublicMemberPrefixRegexp`](#readability-identifier-naming-public-member-prefix-regexp),
   [`PublicMemberSuffix`](#readability-identifier-naming-public-member-suffix), [`PublicMemberIgnoredRegexp`](#readability-identifier-naming-public-member-ignored-regexp),
   [`PublicMemberHungarianPrefix`](#readability-identifier-naming-public-member-hungarian-prefix)
-- [`PublicMethodCase`](#readability-identifier-naming-public-method-case), [`PublicMethodPrefix`](#readability-identifier-naming-public-method-prefix),
+- [`PublicMethodCase`](#readability-identifier-naming-public-method-case), [`PublicMethodPrefix`](#readability-identifier-naming-public-method-prefix), [`PublicMethodPrefixRegexp`](#readability-identifier-naming-public-method-prefix-regexp),
   [`PublicMethodSuffix`](#readability-identifier-naming-public-method-suffix), [`PublicMethodIgnoredRegexp`](#readability-identifier-naming-public-method-ignored-regexp)
-- [`ScopedEnumConstantCase`](#readability-identifier-naming-scoped-enum-constant-case), [`ScopedEnumConstantPrefix`](#readability-identifier-naming-scoped-enum-constant-prefix),
+- [`ScopedEnumConstantCase`](#readability-identifier-naming-scoped-enum-constant-case), [`ScopedEnumConstantPrefix`](#readability-identifier-naming-scoped-enum-constant-prefix), [`ScopedEnumConstantPrefixRegexp`](#readability-identifier-naming-scoped-enum-constant-prefix-regexp),
   [`ScopedEnumConstantSuffix`](#readability-identifier-naming-scoped-enum-constant-suffix),
   [`ScopedEnumConstantIgnoredRegexp`](#readability-identifier-naming-scoped-enum-constant-ignored-regexp)
 - [`StaticConstexprVariableCase`](#readability-identifier-naming-static-constexpr-variable-case),
-  [`StaticConstexprVariablePrefix`](#readability-identifier-naming-static-constexpr-variable-prefix),
+  [`StaticConstexprVariablePrefix`](#readability-identifier-naming-static-constexpr-variable-prefix), [`StaticConstexprVariablePrefixRegexp`](#readability-identifier-naming-static-constexpr-variable-prefix-regexp),
   [`StaticConstexprVariableSuffix`](#readability-identifier-naming-static-constexpr-variable-suffix),
   [`StaticConstexprVariableIgnoredRegexp`](#readability-identifier-naming-static-constexpr-variable-ignored-regexp),
   [`StaticConstexprVariableHungarianPrefix`](#readability-identifier-naming-static-constexpr-variable-hungarian-prefix)
-- [`StaticConstantCase`](#readability-identifier-naming-static-constant-case), [`StaticConstantPrefix`](#readability-identifier-naming-static-constant-prefix),
+- [`StaticConstantCase`](#readability-identifier-naming-static-constant-case), [`StaticConstantPrefix`](#readability-identifier-naming-static-constant-prefix), [`StaticConstantPrefixRegexp`](#readability-identifier-naming-static-constant-prefix-regexp),
   [`StaticConstantSuffix`](#readability-identifier-naming-static-constant-suffix), [`StaticConstantIgnoredRegexp`](#readability-identifier-naming-static-constant-ignored-regexp),
   [`StaticConstantHungarianPrefix`](#readability-identifier-naming-static-constant-hungarian-prefix)
-- [`StaticVariableCase`](#readability-identifier-naming-static-variable-case), [`StaticVariablePrefix`](#readability-identifier-naming-static-variable-prefix),
+- [`StaticVariableCase`](#readability-identifier-naming-static-variable-case), [`StaticVariablePrefix`](#readability-identifier-naming-static-variable-prefix), [`StaticVariablePrefixRegexp`](#readability-identifier-naming-static-variable-prefix-regexp),
   [`StaticVariableSuffix`](#readability-identifier-naming-static-variable-suffix), [`StaticVariableIgnoredRegexp`](#readability-identifier-naming-static-variable-ignored-regexp),
   [`StaticVariableHungarianPrefix`](#readability-identifier-naming-static-variable-hungarian-prefix)
-- [`StructCase`](#readability-identifier-naming-struct-case), [`StructPrefix`](#readability-identifier-naming-struct-prefix), [`StructSuffix`](#readability-identifier-naming-struct-suffix),
+- [`StructCase`](#readability-identifier-naming-struct-case), [`StructPrefix`](#readability-identifier-naming-struct-prefix), [`StructPrefixRegexp`](#readability-identifier-naming-struct-prefix-regexp), [`StructSuffix`](#readability-identifier-naming-struct-suffix),
   [`StructIgnoredRegexp`](#readability-identifier-naming-struct-ignored-regexp)
-- [`TemplateParameterCase`](#readability-identifier-naming-template-parameter-case), [`TemplateParameterPrefix`](#readability-identifier-naming-template-parameter-prefix),
+- [`TemplateParameterCase`](#readability-identifier-naming-template-parameter-case), [`TemplateParameterPrefix`](#readability-identifier-naming-template-parameter-prefix), [`TemplateParameterPrefixRegexp`](#readability-identifier-naming-template-parameter-prefix-regexp),
   [`TemplateParameterSuffix`](#readability-identifier-naming-template-parameter-suffix), [`TemplateParameterIgnoredRegexp`](#readability-identifier-naming-template-parameter-ignored-regexp)
 - [`TemplateTemplateParameterCase`](#readability-identifier-naming-template-template-parameter-case),
-  [`TemplateTemplateParameterPrefix`](#readability-identifier-naming-template-template-parameter-prefix),
+  [`TemplateTemplateParameterPrefix`](#readability-identifier-naming-template-template-parameter-prefix), [`TemplateTemplateParameterPrefixRegexp`](#readability-identifier-naming-template-template-parameter-prefix-regexp),
   [`TemplateTemplateParameterSuffix`](#readability-identifier-naming-template-template-parameter-suffix),
   [`TemplateTemplateParameterIgnoredRegexp`](#readability-identifier-naming-template-template-parameter-ignored-regexp)
-- [`TypeAliasCase`](#readability-identifier-naming-type-alias-case), [`TypeAliasPrefix`](#readability-identifier-naming-type-alias-prefix),
+- [`TypeAliasCase`](#readability-identifier-naming-type-alias-case), [`TypeAliasPrefix`](#readability-identifier-naming-type-alias-prefix), [`TypeAliasPrefixRegexp`](#readability-identifier-naming-type-alias-prefix-regexp),
   [`TypeAliasSuffix`](#readability-identifier-naming-type-alias-suffix), [`TypeAliasIgnoredRegexp`](#readability-identifier-naming-type-alias-ignored-regexp)
-- [`TypedefCase`](#readability-identifier-naming-typedef-case), [`TypedefPrefix`](#readability-identifier-naming-typedef-prefix), [`TypedefSuffix`](#readability-identifier-naming-typedef-suffix),
+- [`TypedefCase`](#readability-identifier-naming-typedef-case), [`TypedefPrefix`](#readability-identifier-naming-typedef-prefix), [`TypedefPrefixRegexp`](#readability-identifier-naming-typedef-prefix-regexp), [`TypedefSuffix`](#readability-identifier-naming-typedef-suffix),
   [`TypedefIgnoredRegexp`](#readability-identifier-naming-typedef-ignored-regexp)
 - [`TypeTemplateParameterCase`](#readability-identifier-naming-type-template-parameter-case),
-  [`TypeTemplateParameterPrefix`](#readability-identifier-naming-type-template-parameter-prefix),
+  [`TypeTemplateParameterPrefix`](#readability-identifier-naming-type-template-parameter-prefix), [`TypeTemplateParameterPrefixRegexp`](#readability-identifier-naming-type-template-parameter-prefix-regexp),
   [`TypeTemplateParameterSuffix`](#readability-identifier-naming-type-template-parameter-suffix),
   [`TypeTemplateParameterIgnoredRegexp`](#readability-identifier-naming-type-template-parameter-ignored-regexp)
-- [`UnionCase`](#readability-identifier-naming-union-case), [`UnionPrefix`](#readability-identifier-naming-union-prefix), [`UnionSuffix`](#readability-identifier-naming-union-suffix),
+- [`UnionCase`](#readability-identifier-naming-union-case), [`UnionPrefix`](#readability-identifier-naming-union-prefix), [`UnionPrefixRegexp`](#readability-identifier-naming-union-prefix-regexp), [`UnionSuffix`](#readability-identifier-naming-union-suffix),
   [`UnionIgnoredRegexp`](#readability-identifier-naming-union-ignored-regexp)
 - [`ValueTemplateParameterCase`](#readability-identifier-naming-value-template-parameter-case),
-  [`ValueTemplateParameterPrefix`](#readability-identifier-naming-value-template-parameter-prefix),
+  [`ValueTemplateParameterPrefix`](#readability-identifier-naming-value-template-parameter-prefix), [`ValueTemplateParameterPrefixRegexp`](#readability-identifier-naming-value-template-parameter-prefix-regexp),
   [`ValueTemplateParameterSuffix`](#readability-identifier-naming-value-template-parameter-suffix),
   [`ValueTemplateParameterIgnoredRegexp`](#readability-identifier-naming-value-template-parameter-ignored-regexp)
-- [`VariableCase`](#readability-identifier-naming-variable-case), [`VariablePrefix`](#readability-identifier-naming-variable-prefix), [`VariableSuffix`](#readability-identifier-naming-variable-suffix),
+- [`VariableCase`](#readability-identifier-naming-variable-case), [`VariablePrefix`](#readability-identifier-naming-variable-prefix), [`VariablePrefixRegexp`](#readability-identifier-naming-variable-prefix-regexp), [`VariableSuffix`](#readability-identifier-naming-variable-suffix),
   [`VariableIgnoredRegexp`](#readability-identifier-naming-variable-ignored-regexp), [`VariableHungarianPrefix`](#readability-identifier-naming-variable-hungarian-prefix)
-- [`VirtualMethodCase`](#readability-identifier-naming-virtual-method-case), [`VirtualMethodPrefix`](#readability-identifier-naming-virtual-method-prefix),
+- [`VirtualMethodCase`](#readability-identifier-naming-virtual-method-case), [`VirtualMethodPrefix`](#readability-identifier-naming-virtual-method-prefix), [`VirtualMethodPrefixRegexp`](#readability-identifier-naming-virtual-method-prefix-regexp),
   [`VirtualMethodSuffix`](#readability-identifier-naming-virtual-method-suffix), [`VirtualMethodIgnoredRegexp`](#readability-identifier-naming-virtual-method-ignored-regexp)
 
 ## Options description
@@ -324,8 +328,8 @@ prefix with the given value (regardless of casing).
 
 ```{option} DefaultPrefixRegexp
 When defined, the check will ensure all names by default start with a prefix
-matching the given regular expression. Every kind of identifier has a
-`<Kind>PrefixRegexp` option, which is usually more useful than the default. See
+matching the given regular expression. Can't be combined with
+[`DefaultPrefix`](#readability-identifier-naming-default-prefix). See
 [Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
@@ -362,6 +366,15 @@ selected casing.
 ```{option} AbstractClassPrefix
 When defined, the check will ensure abstract class names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-abstract-class-prefix-regexp)=
+
+```{option} AbstractClassPrefixRegexp
+When defined, the check will ensure abstract class names start with a prefix
+matching the given regular expression. Can't be combined with
+[`AbstractClassPrefix`](#readability-identifier-naming-abstract-class-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-abstract-class-ignored-regexp)=
@@ -547,6 +560,15 @@ When defined, the check will ensure class names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-class-prefix-regexp)=
+
+```{option} ClassPrefixRegexp
+When defined, the check will ensure class names start with a prefix
+matching the given regular expression. Can't be combined with
+[`ClassPrefix`](#readability-identifier-naming-class-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-class-ignored-regexp)=
 
 ```{option} ClassIgnoredRegexp
@@ -611,6 +633,15 @@ When defined, the check will ensure class `constexpr` names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-class-constexpr-prefix-regexp)=
+
+```{option} ClassConstexprPrefixRegexp
+When defined, the check will ensure class `constexpr` names start with a prefix
+matching the given regular expression. Can't be combined with
+[`ClassConstexprPrefix`](#readability-identifier-naming-class-constexpr-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-class-constexpr-ignored-regexp)=
 
 ```{option} ClassConstexprIgnoredRegexp
@@ -671,6 +702,15 @@ selected casing.
 ```{option} ClassConstantPrefix
 When defined, the check will ensure class constant names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-class-constant-prefix-regexp)=
+
+```{option} ClassConstantPrefixRegexp
+When defined, the check will ensure class constant names start with a prefix
+matching the given regular expression. Can't be combined with
+[`ClassConstantPrefix`](#readability-identifier-naming-class-constant-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-class-constant-ignored-regexp)=
@@ -735,6 +775,15 @@ When defined, the check will ensure class member names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-class-member-prefix-regexp)=
+
+```{option} ClassMemberPrefixRegexp
+When defined, the check will ensure class member names start with a prefix
+matching the given regular expression. Can't be combined with
+[`ClassMemberPrefix`](#readability-identifier-naming-class-member-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-class-member-ignored-regexp)=
 
 ```{option} ClassMemberIgnoredRegexp
@@ -797,6 +846,15 @@ When defined, the check will ensure class method names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-class-method-prefix-regexp)=
+
+```{option} ClassMethodPrefixRegexp
+When defined, the check will ensure class method names start with a prefix
+matching the given regular expression. Can't be combined with
+[`ClassMethodPrefix`](#readability-identifier-naming-class-method-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-class-method-ignored-regexp)=
 
 ```{option} ClassMethodIgnoredRegexp
@@ -851,6 +909,15 @@ When defined, the check will ensure concept names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-concept-prefix-regexp)=
+
+```{option} ConceptPrefixRegexp
+When defined, the check will ensure concept names start with a prefix
+matching the given regular expression. Can't be combined with
+[`ConceptPrefix`](#readability-identifier-naming-concept-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-concept-ignored-regexp)=
 
 ```{option} ConceptIgnoredRegexp
@@ -897,6 +964,15 @@ selected casing.
 ```{option} ConstantPrefix
 When defined, the check will ensure constant names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-constant-prefix-regexp)=
+
+```{option} ConstantPrefixRegexp
+When defined, the check will ensure constant names start with a prefix
+matching the given regular expression. Can't be combined with
+[`ConstantPrefix`](#readability-identifier-naming-constant-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-constant-ignored-regexp)=
@@ -953,6 +1029,15 @@ selected casing.
 ```{option} ConstantMemberPrefix
 When defined, the check will ensure constant member names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-constant-member-prefix-regexp)=
+
+```{option} ConstantMemberPrefixRegexp
+When defined, the check will ensure constant member names start with a prefix
+matching the given regular expression. Can't be combined with
+[`ConstantMemberPrefix`](#readability-identifier-naming-constant-member-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-constant-member-ignored-regexp)=
@@ -1015,6 +1100,15 @@ When defined, the check will ensure constant parameter names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-constant-parameter-prefix-regexp)=
+
+```{option} ConstantParameterPrefixRegexp
+When defined, the check will ensure constant parameter names start with a prefix
+matching the given regular expression. Can't be combined with
+[`ConstantParameterPrefix`](#readability-identifier-naming-constant-parameter-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-constant-parameter-ignored-regexp)=
 
 ```{option} ConstantParameterIgnoredRegexp
@@ -1069,6 +1163,15 @@ selected casing.
 ```{option} ConstantPointerParameterPrefix
 When defined, the check will ensure constant pointer parameter names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-constant-pointer-parameter-prefix-regexp)=
+
+```{option} ConstantPointerParameterPrefixRegexp
+When defined, the check will ensure constant pointer parameter names start with a prefix
+matching the given regular expression. Can't be combined with
+[`ConstantPointerParameterPrefix`](#readability-identifier-naming-constant-pointer-parameter-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-constant-pointer-parameter-ignored-regexp)=
@@ -1127,6 +1230,15 @@ When defined, the check will ensure constexpr function names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-constexpr-function-prefix-regexp)=
+
+```{option} ConstexprFunctionPrefixRegexp
+When defined, the check will ensure constexpr function names start with a prefix
+matching the given regular expression. Can't be combined with
+[`ConstexprFunctionPrefix`](#readability-identifier-naming-constexpr-function-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-constexpr-function-ignored-regexp)=
 
 ```{option} ConstexprFunctionIgnoredRegexp
@@ -1173,6 +1285,15 @@ selected casing.
 ```{option} ConstexprMethodPrefix
 When defined, the check will ensure constexpr method names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-constexpr-method-prefix-regexp)=
+
+```{option} ConstexprMethodPrefixRegexp
+When defined, the check will ensure constexpr method names start with a prefix
+matching the given regular expression. Can't be combined with
+[`ConstexprMethodPrefix`](#readability-identifier-naming-constexpr-method-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-constexpr-method-ignored-regexp)=
@@ -1227,6 +1348,15 @@ selected casing.
 ```{option} ConstexprVariablePrefix
 When defined, the check will ensure constexpr variable names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-constexpr-variable-prefix-regexp)=
+
+```{option} ConstexprVariablePrefixRegexp
+When defined, the check will ensure constexpr variable names start with a prefix
+matching the given regular expression. Can't be combined with
+[`ConstexprVariablePrefix`](#readability-identifier-naming-constexpr-variable-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-constexpr-variable-ignored-regexp)=
@@ -1285,6 +1415,15 @@ When defined, the check will ensure enumeration names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-enum-prefix-regexp)=
+
+```{option} EnumPrefixRegexp
+When defined, the check will ensure enumeration names start with a prefix
+matching the given regular expression. Can't be combined with
+[`EnumPrefix`](#readability-identifier-naming-enum-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-enum-ignored-regexp)=
 
 ```{option} EnumIgnoredRegexp
@@ -1331,6 +1470,15 @@ selected casing.
 ```{option} EnumConstantPrefix
 When defined, the check will ensure enumeration constant names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-enum-constant-prefix-regexp)=
+
+```{option} EnumConstantPrefixRegexp
+When defined, the check will ensure enumeration constant names start with a prefix
+matching the given regular expression. Can't be combined with
+[`EnumConstantPrefix`](#readability-identifier-naming-enum-constant-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-enum-constant-ignored-regexp)=
@@ -1387,6 +1535,15 @@ selected casing.
 ```{option} FunctionPrefix
 When defined, the check will ensure function names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-function-prefix-regexp)=
+
+```{option} FunctionPrefixRegexp
+When defined, the check will ensure function names start with a prefix
+matching the given regular expression. Can't be combined with
+[`FunctionPrefix`](#readability-identifier-naming-function-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-function-ignored-regexp)=
@@ -1446,6 +1603,15 @@ When defined, the check will ensure global `constexpr` variable names
 will add the prefixed with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-global-constexpr-variable-prefix-regexp)=
+
+```{option} GlobalConstexprVariablePrefixRegexp
+When defined, the check will ensure global `constexpr` variable names start with a prefix
+matching the given regular expression. Can't be combined with
+[`GlobalConstexprVariablePrefix`](#readability-identifier-naming-global-constexpr-variable-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-global-constexpr-variable-ignored-regexp)=
 
 ```{option} GlobalConstexprVariableIgnoredRegexp
@@ -1500,6 +1666,15 @@ selected casing.
 ```{option} GlobalConstantPrefix
 When defined, the check will ensure global constant names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-global-constant-prefix-regexp)=
+
+```{option} GlobalConstantPrefixRegexp
+When defined, the check will ensure global constant names start with a prefix
+matching the given regular expression. Can't be combined with
+[`GlobalConstantPrefix`](#readability-identifier-naming-global-constant-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-global-constant-ignored-regexp)=
@@ -1558,6 +1733,15 @@ When defined, the check will ensure global constant pointer names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-global-constant-pointer-prefix-regexp)=
+
+```{option} GlobalConstantPointerPrefixRegexp
+When defined, the check will ensure global constant pointer names start with a prefix
+matching the given regular expression. Can't be combined with
+[`GlobalConstantPointerPrefix`](#readability-identifier-naming-global-constant-pointer-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-global-constant-pointer-ignored-regexp)=
 
 ```{option} GlobalConstantPointerIgnoredRegexp
@@ -1614,6 +1798,15 @@ When defined, the check will ensure global function names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-global-function-prefix-regexp)=
+
+```{option} GlobalFunctionPrefixRegexp
+When defined, the check will ensure global function names start with a prefix
+matching the given regular expression. Can't be combined with
+[`GlobalFunctionPrefix`](#readability-identifier-naming-global-function-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-global-function-ignored-regexp)=
 
 ```{option} GlobalFunctionIgnoredRegexp
@@ -1660,6 +1853,15 @@ selected casing.
 ```{option} GlobalPointerPrefix
 When defined, the check will ensure global pointer names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-global-pointer-prefix-regexp)=
+
+```{option} GlobalPointerPrefixRegexp
+When defined, the check will ensure global pointer names start with a prefix
+matching the given regular expression. Can't be combined with
+[`GlobalPointerPrefix`](#readability-identifier-naming-global-pointer-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-global-pointer-ignored-regexp)=
@@ -1716,6 +1918,15 @@ selected casing.
 ```{option} GlobalVariablePrefix
 When defined, the check will ensure global variable names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-global-variable-prefix-regexp)=
+
+```{option} GlobalVariablePrefixRegexp
+When defined, the check will ensure global variable names start with a prefix
+matching the given regular expression. Can't be combined with
+[`GlobalVariablePrefix`](#readability-identifier-naming-global-variable-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-global-variable-ignored-regexp)=
@@ -1782,6 +1993,15 @@ When defined, the check will ensure inline namespaces names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-inline-namespace-prefix-regexp)=
+
+```{option} InlineNamespacePrefixRegexp
+When defined, the check will ensure inline namespaces names start with a prefix
+matching the given regular expression. Can't be combined with
+[`InlineNamespacePrefix`](#readability-identifier-naming-inline-namespace-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-inline-namespace-ignored-regexp)=
 
 ```{option} InlineNamespaceIgnoredRegexp
@@ -1839,6 +2059,15 @@ naming style applies to `Var`'s own declaration instead.
 ```{option} LambdaCapturePrefix
 When defined, the check will ensure lambda init-capture names will add
 the prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-lambda-capture-prefix-regexp)=
+
+```{option} LambdaCapturePrefixRegexp
+When defined, the check will ensure lambda init-capture names start with a prefix
+matching the given regular expression. Can't be combined with
+[`LambdaCapturePrefix`](#readability-identifier-naming-lambda-capture-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-lambda-capture-ignored-regexp)=
@@ -1905,6 +2134,15 @@ When defined, the check will ensure local `constexpr` variable names will
 add the prefixed with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-local-constexpr-variable-prefix-regexp)=
+
+```{option} LocalConstexprVariablePrefixRegexp
+When defined, the check will ensure local `constexpr` variable names start with a prefix
+matching the given regular expression. Can't be combined with
+[`LocalConstexprVariablePrefix`](#readability-identifier-naming-local-constexpr-variable-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-local-constexpr-variable-ignored-regexp)=
 
 ```{option} LocalConstexprVariableIgnoredRegexp
@@ -1959,6 +2197,15 @@ selected casing.
 ```{option} LocalConstantPrefix
 When defined, the check will ensure local constant names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-local-constant-prefix-regexp)=
+
+```{option} LocalConstantPrefixRegexp
+When defined, the check will ensure local constant names start with a prefix
+matching the given regular expression. Can't be combined with
+[`LocalConstantPrefix`](#readability-identifier-naming-local-constant-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-local-constant-ignored-regexp)=
@@ -2017,6 +2264,15 @@ When defined, the check will ensure local constant pointer names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-local-constant-pointer-prefix-regexp)=
+
+```{option} LocalConstantPointerPrefixRegexp
+When defined, the check will ensure local constant pointer names start with a prefix
+matching the given regular expression. Can't be combined with
+[`LocalConstantPointerPrefix`](#readability-identifier-naming-local-constant-pointer-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-local-constant-pointer-ignored-regexp)=
 
 ```{option} LocalConstantPointerIgnoredRegexp
@@ -2073,6 +2329,15 @@ When defined, the check will ensure local pointer names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-local-pointer-prefix-regexp)=
+
+```{option} LocalPointerPrefixRegexp
+When defined, the check will ensure local pointer names start with a prefix
+matching the given regular expression. Can't be combined with
+[`LocalPointerPrefix`](#readability-identifier-naming-local-pointer-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-local-pointer-ignored-regexp)=
 
 ```{option} LocalPointerIgnoredRegexp
@@ -2127,6 +2392,15 @@ selected casing.
 ```{option} LocalVariablePrefix
 When defined, the check will ensure local variable names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-local-variable-prefix-regexp)=
+
+```{option} LocalVariablePrefixRegexp
+When defined, the check will ensure local variable names start with a prefix
+matching the given regular expression. Can't be combined with
+[`LocalVariablePrefix`](#readability-identifier-naming-local-variable-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-local-variable-ignored-regexp)=
@@ -2193,6 +2467,15 @@ When defined, the check will ensure macro definitions will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-macro-definition-prefix-regexp)=
+
+```{option} MacroDefinitionPrefixRegexp
+When defined, the check will ensure macro definitions start with a prefix
+matching the given regular expression. Can't be combined with
+[`MacroDefinitionPrefix`](#readability-identifier-naming-macro-definition-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-macro-definition-ignored-regexp)=
 
 ```{option} MacroDefinitionIgnoredRegexp
@@ -2242,6 +2525,15 @@ selected casing.
 ```{option} MemberPrefix
 When defined, the check will ensure member names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-member-prefix-regexp)=
+
+```{option} MemberPrefixRegexp
+When defined, the check will ensure member names start with a prefix
+matching the given regular expression. Can't be combined with
+[`MemberPrefix`](#readability-identifier-naming-member-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-member-ignored-regexp)=
@@ -2304,6 +2596,15 @@ When defined, the check will ensure method names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-method-prefix-regexp)=
+
+```{option} MethodPrefixRegexp
+When defined, the check will ensure method names start with a prefix
+matching the given regular expression. Can't be combined with
+[`MethodPrefix`](#readability-identifier-naming-method-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-method-ignored-regexp)=
 
 ```{option} MethodIgnoredRegexp
@@ -2356,6 +2657,15 @@ When defined, the check will ensure namespace names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-namespace-prefix-regexp)=
+
+```{option} NamespacePrefixRegexp
+When defined, the check will ensure namespace names start with a prefix
+matching the given regular expression. Can't be combined with
+[`NamespacePrefix`](#readability-identifier-naming-namespace-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-namespace-ignored-regexp)=
 
 ```{option} NamespaceIgnoredRegexp
@@ -2406,6 +2716,15 @@ selected casing.
 ```{option} ParameterPrefix
 When defined, the check will ensure parameter names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-parameter-prefix-regexp)=
+
+```{option} ParameterPrefixRegexp
+When defined, the check will ensure parameter names start with a prefix
+matching the given regular expression. Can't be combined with
+[`ParameterPrefix`](#readability-identifier-naming-parameter-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-parameter-ignored-regexp)=
@@ -2464,6 +2783,15 @@ When defined, the check will ensure parameter pack names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-parameter-pack-prefix-regexp)=
+
+```{option} ParameterPackPrefixRegexp
+When defined, the check will ensure parameter pack names start with a prefix
+matching the given regular expression. Can't be combined with
+[`ParameterPackPrefix`](#readability-identifier-naming-parameter-pack-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-parameter-pack-ignored-regexp)=
 
 ```{option} ParameterPackIgnoredRegexp
@@ -2514,6 +2842,15 @@ selected casing.
 ```{option} PointerParameterPrefix
 When defined, the check will ensure pointer parameter names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-pointer-parameter-prefix-regexp)=
+
+```{option} PointerParameterPrefixRegexp
+When defined, the check will ensure pointer parameter names start with a prefix
+matching the given regular expression. Can't be combined with
+[`PointerParameterPrefix`](#readability-identifier-naming-pointer-parameter-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-pointer-parameter-ignored-regexp)=
@@ -2570,6 +2907,15 @@ selected casing.
 ```{option} PrivateMemberPrefix
 When defined, the check will ensure private member names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-private-member-prefix-regexp)=
+
+```{option} PrivateMemberPrefixRegexp
+When defined, the check will ensure private member names start with a prefix
+matching the given regular expression. Can't be combined with
+[`PrivateMemberPrefix`](#readability-identifier-naming-private-member-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-private-member-ignored-regexp)=
@@ -2634,6 +2980,15 @@ When defined, the check will ensure private method names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-private-method-prefix-regexp)=
+
+```{option} PrivateMethodPrefixRegexp
+When defined, the check will ensure private method names start with a prefix
+matching the given regular expression. Can't be combined with
+[`PrivateMethodPrefix`](#readability-identifier-naming-private-method-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-private-method-ignored-regexp)=
 
 ```{option} PrivateMethodIgnoredRegexp
@@ -2686,6 +3041,15 @@ selected casing.
 ```{option} ProtectedMemberPrefix
 When defined, the check will ensure protected member names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-protected-member-prefix-regexp)=
+
+```{option} ProtectedMemberPrefixRegexp
+When defined, the check will ensure protected member names start with a prefix
+matching the given regular expression. Can't be combined with
+[`ProtectedMemberPrefix`](#readability-identifier-naming-protected-member-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-protected-member-ignored-regexp)=
@@ -2750,6 +3114,15 @@ When defined, the check will ensure protected method names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-protected-method-prefix-regexp)=
+
+```{option} ProtectedMethodPrefixRegexp
+When defined, the check will ensure protected method names start with a prefix
+matching the given regular expression. Can't be combined with
+[`ProtectedMethodPrefix`](#readability-identifier-naming-protected-method-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-protected-method-ignored-regexp)=
 
 ```{option} ProtectedMethodIgnoredRegexp
@@ -2802,6 +3175,15 @@ selected casing.
 ```{option} PublicMemberPrefix
 When defined, the check will ensure public member names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-public-member-prefix-regexp)=
+
+```{option} PublicMemberPrefixRegexp
+When defined, the check will ensure public member names start with a prefix
+matching the given regular expression. Can't be combined with
+[`PublicMemberPrefix`](#readability-identifier-naming-public-member-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-public-member-ignored-regexp)=
@@ -2866,6 +3248,15 @@ When defined, the check will ensure public method names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-public-method-prefix-regexp)=
+
+```{option} PublicMethodPrefixRegexp
+When defined, the check will ensure public method names start with a prefix
+matching the given regular expression. Can't be combined with
+[`PublicMethodPrefix`](#readability-identifier-naming-public-method-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-public-method-ignored-regexp)=
 
 ```{option} PublicMethodIgnoredRegexp
@@ -2918,6 +3309,15 @@ the selected casing.
 ```{option} ScopedEnumConstantPrefix
 When defined, the check will ensure scoped enum constant names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-scoped-enum-constant-prefix-regexp)=
+
+```{option} ScopedEnumConstantPrefixRegexp
+When defined, the check will ensure scoped enum constant names start with a prefix
+matching the given regular expression. Can't be combined with
+[`ScopedEnumConstantPrefix`](#readability-identifier-naming-scoped-enum-constant-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-scoped-enum-constant-ignored-regexp)=
@@ -2976,6 +3376,15 @@ When defined, the check will ensure static `constexpr` variable names
 will add the prefixed with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-static-constexpr-variable-prefix-regexp)=
+
+```{option} StaticConstexprVariablePrefixRegexp
+When defined, the check will ensure static `constexpr` variable names start with a prefix
+matching the given regular expression. Can't be combined with
+[`StaticConstexprVariablePrefix`](#readability-identifier-naming-static-constexpr-variable-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-static-constexpr-variable-ignored-regexp)=
 
 ```{option} StaticConstexprVariableIgnoredRegexp
@@ -3030,6 +3439,15 @@ selected casing.
 ```{option} StaticConstantPrefix
 When defined, the check will ensure static constant names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-static-constant-prefix-regexp)=
+
+```{option} StaticConstantPrefixRegexp
+When defined, the check will ensure static constant names start with a prefix
+matching the given regular expression. Can't be combined with
+[`StaticConstantPrefix`](#readability-identifier-naming-static-constant-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-static-constant-ignored-regexp)=
@@ -3088,6 +3506,15 @@ When defined, the check will ensure static variable names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-static-variable-prefix-regexp)=
+
+```{option} StaticVariablePrefixRegexp
+When defined, the check will ensure static variable names start with a prefix
+matching the given regular expression. Can't be combined with
+[`StaticVariablePrefix`](#readability-identifier-naming-static-variable-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-static-variable-ignored-regexp)=
 
 ```{option} StaticVariableIgnoredRegexp
@@ -3144,6 +3571,15 @@ When defined, the check will ensure struct names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-struct-prefix-regexp)=
+
+```{option} StructPrefixRegexp
+When defined, the check will ensure struct names start with a prefix
+matching the given regular expression. Can't be combined with
+[`StructPrefix`](#readability-identifier-naming-struct-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-struct-ignored-regexp)=
 
 ```{option} StructIgnoredRegexp
@@ -3198,6 +3634,15 @@ When defined, the check will ensure template parameter names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-template-parameter-prefix-regexp)=
+
+```{option} TemplateParameterPrefixRegexp
+When defined, the check will ensure template parameter names start with a prefix
+matching the given regular expression. Can't be combined with
+[`TemplateParameterPrefix`](#readability-identifier-naming-template-parameter-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-template-parameter-ignored-regexp)=
 
 ```{option} TemplateParameterIgnoredRegexp
@@ -3244,6 +3689,15 @@ selected casing.
 ```{option} TemplateTemplateParameterPrefix
 When defined, the check will ensure template template parameter names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-template-template-parameter-prefix-regexp)=
+
+```{option} TemplateTemplateParameterPrefixRegexp
+When defined, the check will ensure template template parameter names start with a prefix
+matching the given regular expression. Can't be combined with
+[`TemplateTemplateParameterPrefix`](#readability-identifier-naming-template-template-parameter-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-template-template-parameter-ignored-regexp)=
@@ -3296,6 +3750,15 @@ When defined, the check will ensure type alias names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-type-alias-prefix-regexp)=
+
+```{option} TypeAliasPrefixRegexp
+When defined, the check will ensure type alias names start with a prefix
+matching the given regular expression. Can't be combined with
+[`TypeAliasPrefix`](#readability-identifier-naming-type-alias-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-type-alias-ignored-regexp)=
 
 ```{option} TypeAliasIgnoredRegexp
@@ -3342,6 +3805,15 @@ selected casing.
 ```{option} TypedefPrefix
 When defined, the check will ensure typedef names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-typedef-prefix-regexp)=
+
+```{option} TypedefPrefixRegexp
+When defined, the check will ensure typedef names start with a prefix
+matching the given regular expression. Can't be combined with
+[`TypedefPrefix`](#readability-identifier-naming-typedef-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-typedef-ignored-regexp)=
@@ -3428,6 +3900,15 @@ When defined, the check will ensure type template parameter names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-type-template-parameter-prefix-regexp)=
+
+```{option} TypeTemplateParameterPrefixRegexp
+When defined, the check will ensure type template parameter names start with a prefix
+matching the given regular expression. Can't be combined with
+[`TypeTemplateParameterPrefix`](#readability-identifier-naming-type-template-parameter-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-type-template-parameter-ignored-regexp)=
 
 ```{option} TypeTemplateParameterIgnoredRegexp
@@ -3476,6 +3957,15 @@ selected casing.
 ```{option} UnionPrefix
 When defined, the check will ensure union names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-union-prefix-regexp)=
+
+```{option} UnionPrefixRegexp
+When defined, the check will ensure union names start with a prefix
+matching the given regular expression. Can't be combined with
+[`UnionPrefix`](#readability-identifier-naming-union-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-union-ignored-regexp)=
@@ -3532,6 +4022,15 @@ When defined, the check will ensure value template parameter names will add the
 prefix with the given value (regardless of casing).
 ```
 
+(readability-identifier-naming-value-template-parameter-prefix-regexp)=
+
+```{option} ValueTemplateParameterPrefixRegexp
+When defined, the check will ensure value template parameter names start with a prefix
+matching the given regular expression. Can't be combined with
+[`ValueTemplateParameterPrefix`](#readability-identifier-naming-value-template-parameter-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+```
+
 (readability-identifier-naming-value-template-parameter-ignored-regexp)=
 
 ```{option} ValueTemplateParameterIgnoredRegexp
@@ -3580,6 +4079,15 @@ selected casing.
 ```{option} VariablePrefix
 When defined, the check will ensure variable names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-variable-prefix-regexp)=
+
+```{option} VariablePrefixRegexp
+When defined, the check will ensure variable names start with a prefix
+matching the given regular expression. Can't be combined with
+[`VariablePrefix`](#readability-identifier-naming-variable-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-variable-ignored-regexp)=
@@ -3636,6 +4144,15 @@ selected casing.
 ```{option} VirtualMethodPrefix
 When defined, the check will ensure virtual method names will add the
 prefix with the given value (regardless of casing).
+```
+
+(readability-identifier-naming-virtual-method-prefix-regexp)=
+
+```{option} VirtualMethodPrefixRegexp
+When defined, the check will ensure virtual method names start with a prefix
+matching the given regular expression. Can't be combined with
+[`VirtualMethodPrefix`](#readability-identifier-naming-virtual-method-prefix). See
+[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
 ```
 
 (readability-identifier-naming-virtual-method-ignored-regexp)=
