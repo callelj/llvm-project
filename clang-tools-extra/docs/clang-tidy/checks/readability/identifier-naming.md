@@ -35,6 +35,14 @@ to the identifiers, regardless of the casing.
 Several prefixes can be accepted with `<Kind>PrefixRegexp`, see
 [Regular expressions](#readability-identifier-naming-regexps).
 
+Hungarian notation can be customized using different *HungarianPrefix*
+settings. The options and their corresponding values are:
+
+- `Off` - the default setting
+- `On` - example: `int iVariable`
+- `LowerCase` - example: `int i_Variable`
+- `CamelCase` - example: `int IVariable`
+
 ## Configuring kinds of identifiers
 
 Many configuration options are available, in order to be able to create
@@ -71,21 +79,9 @@ template <typename TypenameParameter>
 int function_declarations(TypenameParameter param_val, int param_count);
 ```
 
-## Virtual methods
-
 The naming of virtual methods is reported where they occur in the base class,
 but not where they are overridden, as it can't be fixed locally there.
 This also applies for pseudo-override patterns like CRTP.
-
-## Hungarian notation
-
-Hungarian notation can be customized using different *HungarianPrefix*
-settings. The options and their corresponding values are:
-
-- `Off` - the default setting
-- `On` - example: `int iVariable`
-- `LowerCase` - example: `int i_Variable`
-- `CamelCase` - example: `int IVariable`
 
 (readability-identifier-naming-regexps)=
 
