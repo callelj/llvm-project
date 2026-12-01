@@ -74,9 +74,42 @@ template <typename TypenameParameter>
 int function_declarations(TypenameParameter param_val, int param_count);
 ```
 
-(readability-identifier-naming-prefix-regexps)=
+(readability-identifier-naming-regexps)=
 
-## Prefix regular expressions
+## Regular expressions
+
+The `<Kind>IgnoredRegexp` and `<Kind>PrefixRegexp` options take regular
+expressions in POSIX extended syntax. Non-capturing groups, `(?:...)`, are not
+supported.
+
+### Ignoring names
+
+Names matching `<Kind>IgnoredRegexp` are not checked.
+
+For example using values of:
+
+- [`ParameterCase`](#readability-identifier-naming-parameter-case) of `lower_case`
+- [`ParameterIgnoredRegexp`](#readability-identifier-naming-parameter-ignored-regexp) of `[A-Z]`
+
+Identifies and transforms parameter names as follows:
+
+Before:
+
+```c
+void f(int A, int Count, int AB);
+```
+
+After:
+
+```c
+void f(int A, int count, int ab);
+```
+
+The expression has to match the whole name, so `AB` is not ignored. Put
+alternatives in a group, as in `(Foo|Bar)`: `Foo|Bar` only anchors `Foo` at the
+start and `Bar` at the end of the name, so it also ignores `Foobaz`.
+
+### Accepting several prefixes
 
 `<Kind>PrefixRegexp` is an alternative to `<Kind>Prefix` that accepts several
 prefixes for one kind of identifier, such as component names in C.
@@ -115,8 +148,7 @@ check can't know which prefix to add.
   `uart_foo` is reported, as the rest of the name, `_foo`, starts with an
   underscore.
 - Expressions can have several parts, for example `[A-Z]{2,4}_[a-z]+_` for
-  `UART_drv_`, or `[A-Z]+_[A-Z][A-Za-z0-9]*_` for `UART_Fifo_`. The syntax is
-  POSIX extended regular expressions, so `(?:...)` is not supported.
+  `UART_drv_`, or `[A-Z]+_[A-Z][A-Za-z0-9]*_` for `UART_Fifo_`.
 - `DefaultPrefixRegexp` applies to every kind without a style of its own,
   including local variables, parameters and members, so set `<Kind>PrefixRegexp`
   for specific kinds instead.
@@ -330,14 +362,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure all names by default start with a prefix
 matching the given regular expression. Can't be combined with
 [`DefaultPrefix`](#readability-identifier-naming-default-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-default-ignored-regexp)=
 
 ```{option} DefaultIgnoredRegexp
 Identifier naming checks won't be enforced for all names by default
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-default-suffix)=
@@ -374,14 +407,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure abstract class names start with a prefix
 matching the given regular expression. Can't be combined with
 [`AbstractClassPrefix`](#readability-identifier-naming-abstract-class-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-abstract-class-ignored-regexp)=
 
 ```{option} AbstractClassIgnoredRegexp
 Identifier naming checks won't be enforced for abstract class names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-abstract-class-suffix)=
@@ -566,14 +600,14 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure class names start with a prefix
 matching the given regular expression. Can't be combined with
 [`ClassPrefix`](#readability-identifier-naming-class-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-class-ignored-regexp)=
 
 ```{option} ClassIgnoredRegexp
-Identifier naming checks won't be enforced for class names matching
-this regular expression.
+Identifier naming checks won't be enforced for class names matching this
+regular expression. See [Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-class-suffix)=
@@ -639,14 +673,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure class `constexpr` names start with a prefix
 matching the given regular expression. Can't be combined with
 [`ClassConstexprPrefix`](#readability-identifier-naming-class-constexpr-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-class-constexpr-ignored-regexp)=
 
 ```{option} ClassConstexprIgnoredRegexp
 Identifier naming checks won't be enforced for class `constexpr` names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-class-constexpr-suffix)=
@@ -710,14 +745,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure class constant names start with a prefix
 matching the given regular expression. Can't be combined with
 [`ClassConstantPrefix`](#readability-identifier-naming-class-constant-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-class-constant-ignored-regexp)=
 
 ```{option} ClassConstantIgnoredRegexp
 Identifier naming checks won't be enforced for class constant names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-class-constant-suffix)=
@@ -781,14 +817,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure class member names start with a prefix
 matching the given regular expression. Can't be combined with
 [`ClassMemberPrefix`](#readability-identifier-naming-class-member-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-class-member-ignored-regexp)=
 
 ```{option} ClassMemberIgnoredRegexp
 Identifier naming checks won't be enforced for class member names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-class-member-suffix)=
@@ -852,14 +889,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure class method names start with a prefix
 matching the given regular expression. Can't be combined with
 [`ClassMethodPrefix`](#readability-identifier-naming-class-method-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-class-method-ignored-regexp)=
 
 ```{option} ClassMethodIgnoredRegexp
 Identifier naming checks won't be enforced for class method names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-class-method-suffix)=
@@ -915,14 +953,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure concept names start with a prefix
 matching the given regular expression. Can't be combined with
 [`ConceptPrefix`](#readability-identifier-naming-concept-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-concept-ignored-regexp)=
 
 ```{option} ConceptIgnoredRegexp
 Identifier naming checks won't be enforced for concept names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-concept-suffix)=
@@ -972,14 +1011,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure constant names start with a prefix
 matching the given regular expression. Can't be combined with
 [`ConstantPrefix`](#readability-identifier-naming-constant-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-constant-ignored-regexp)=
 
 ```{option} ConstantIgnoredRegexp
 Identifier naming checks won't be enforced for constant names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-constant-suffix)=
@@ -1037,14 +1077,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure constant member names start with a prefix
 matching the given regular expression. Can't be combined with
 [`ConstantMemberPrefix`](#readability-identifier-naming-constant-member-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-constant-member-ignored-regexp)=
 
 ```{option} ConstantMemberIgnoredRegexp
 Identifier naming checks won't be enforced for constant member names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-constant-member-suffix)=
@@ -1106,14 +1147,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure constant parameter names start with a prefix
 matching the given regular expression. Can't be combined with
 [`ConstantParameterPrefix`](#readability-identifier-naming-constant-parameter-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-constant-parameter-ignored-regexp)=
 
 ```{option} ConstantParameterIgnoredRegexp
 Identifier naming checks won't be enforced for constant parameter names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-constant-parameter-suffix)=
@@ -1171,14 +1213,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure constant pointer parameter names start with a prefix
 matching the given regular expression. Can't be combined with
 [`ConstantPointerParameterPrefix`](#readability-identifier-naming-constant-pointer-parameter-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-constant-pointer-parameter-ignored-regexp)=
 
 ```{option} ConstantPointerParameterIgnoredRegexp
 Identifier naming checks won't be enforced for constant pointer parameter
-names matching this regular expression.
+names matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-constant-pointer-parameter-suffix)=
@@ -1236,14 +1279,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure constexpr function names start with a prefix
 matching the given regular expression. Can't be combined with
 [`ConstexprFunctionPrefix`](#readability-identifier-naming-constexpr-function-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-constexpr-function-ignored-regexp)=
 
 ```{option} ConstexprFunctionIgnoredRegexp
 Identifier naming checks won't be enforced for constexpr function names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-constexpr-function-suffix)=
@@ -1293,14 +1337,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure constexpr method names start with a prefix
 matching the given regular expression. Can't be combined with
 [`ConstexprMethodPrefix`](#readability-identifier-naming-constexpr-method-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-constexpr-method-ignored-regexp)=
 
 ```{option} ConstexprMethodIgnoredRegexp
 Identifier naming checks won't be enforced for constexpr method names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-constexpr-method-suffix)=
@@ -1356,14 +1401,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure constexpr variable names start with a prefix
 matching the given regular expression. Can't be combined with
 [`ConstexprVariablePrefix`](#readability-identifier-naming-constexpr-variable-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-constexpr-variable-ignored-regexp)=
 
 ```{option} ConstexprVariableIgnoredRegexp
 Identifier naming checks won't be enforced for constexpr variable names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-constexpr-variable-suffix)=
@@ -1421,14 +1467,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure enumeration names start with a prefix
 matching the given regular expression. Can't be combined with
 [`EnumPrefix`](#readability-identifier-naming-enum-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-enum-ignored-regexp)=
 
 ```{option} EnumIgnoredRegexp
 Identifier naming checks won't be enforced for enumeration names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-enum-suffix)=
@@ -1478,14 +1525,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure enumeration constant names start with a prefix
 matching the given regular expression. Can't be combined with
 [`EnumConstantPrefix`](#readability-identifier-naming-enum-constant-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-enum-constant-ignored-regexp)=
 
 ```{option} EnumConstantIgnoredRegexp
 Identifier naming checks won't be enforced for enumeration constant names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-enum-constant-suffix)=
@@ -1543,14 +1591,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure function names start with a prefix
 matching the given regular expression. Can't be combined with
 [`FunctionPrefix`](#readability-identifier-naming-function-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-function-ignored-regexp)=
 
 ```{option} FunctionIgnoredRegexp
 Identifier naming checks won't be enforced for function names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-function-suffix)=
@@ -1609,14 +1658,15 @@ will add the prefixed with the given value (regardless of casing).
 When defined, the check will ensure global `constexpr` variable names start with a prefix
 matching the given regular expression. Can't be combined with
 [`GlobalConstexprVariablePrefix`](#readability-identifier-naming-global-constexpr-variable-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-global-constexpr-variable-ignored-regexp)=
 
 ```{option} GlobalConstexprVariableIgnoredRegexp
 Identifier naming checks won't be enforced for global `constexpr`
-variable names matching this regular expression.
+variable names matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-global-constexpr-variable-suffix)=
@@ -1674,14 +1724,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure global constant names start with a prefix
 matching the given regular expression. Can't be combined with
 [`GlobalConstantPrefix`](#readability-identifier-naming-global-constant-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-global-constant-ignored-regexp)=
 
 ```{option} GlobalConstantIgnoredRegexp
 Identifier naming checks won't be enforced for global constant names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-global-constant-suffix)=
@@ -1739,14 +1790,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure global constant pointer names start with a prefix
 matching the given regular expression. Can't be combined with
 [`GlobalConstantPointerPrefix`](#readability-identifier-naming-global-constant-pointer-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-global-constant-pointer-ignored-regexp)=
 
 ```{option} GlobalConstantPointerIgnoredRegexp
 Identifier naming checks won't be enforced for global constant pointer
-names matching this regular expression.
+names matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-global-constant-pointer-suffix)=
@@ -1804,14 +1856,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure global function names start with a prefix
 matching the given regular expression. Can't be combined with
 [`GlobalFunctionPrefix`](#readability-identifier-naming-global-function-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-global-function-ignored-regexp)=
 
 ```{option} GlobalFunctionIgnoredRegexp
 Identifier naming checks won't be enforced for global function names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-global-function-suffix)=
@@ -1861,14 +1914,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure global pointer names start with a prefix
 matching the given regular expression. Can't be combined with
 [`GlobalPointerPrefix`](#readability-identifier-naming-global-pointer-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-global-pointer-ignored-regexp)=
 
 ```{option} GlobalPointerIgnoredRegexp
 Identifier naming checks won't be enforced for global pointer names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-global-pointer-suffix)=
@@ -1926,14 +1980,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure global variable names start with a prefix
 matching the given regular expression. Can't be combined with
 [`GlobalVariablePrefix`](#readability-identifier-naming-global-variable-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-global-variable-ignored-regexp)=
 
 ```{option} GlobalVariableIgnoredRegexp
 Identifier naming checks won't be enforced for global variable names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-global-variable-suffix)=
@@ -1999,14 +2054,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure inline namespaces names start with a prefix
 matching the given regular expression. Can't be combined with
 [`InlineNamespacePrefix`](#readability-identifier-naming-inline-namespace-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-inline-namespace-ignored-regexp)=
 
 ```{option} InlineNamespaceIgnoredRegexp
 Identifier naming checks won't be enforced for inline namespaces names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-inline-namespace-suffix)=
@@ -2067,14 +2123,15 @@ the prefix with the given value (regardless of casing).
 When defined, the check will ensure lambda init-capture names start with a prefix
 matching the given regular expression. Can't be combined with
 [`LambdaCapturePrefix`](#readability-identifier-naming-lambda-capture-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-lambda-capture-ignored-regexp)=
 
 ```{option} LambdaCaptureIgnoredRegexp
 Identifier naming checks won't be enforced for lambda init-capture names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-lambda-capture-suffix)=
@@ -2140,14 +2197,15 @@ add the prefixed with the given value (regardless of casing).
 When defined, the check will ensure local `constexpr` variable names start with a prefix
 matching the given regular expression. Can't be combined with
 [`LocalConstexprVariablePrefix`](#readability-identifier-naming-local-constexpr-variable-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-local-constexpr-variable-ignored-regexp)=
 
 ```{option} LocalConstexprVariableIgnoredRegexp
 Identifier naming checks won't be enforced for local `constexpr` variable
-names matching this regular expression.
+names matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-local-constexpr-variable-suffix)=
@@ -2205,14 +2263,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure local constant names start with a prefix
 matching the given regular expression. Can't be combined with
 [`LocalConstantPrefix`](#readability-identifier-naming-local-constant-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-local-constant-ignored-regexp)=
 
 ```{option} LocalConstantIgnoredRegexp
 Identifier naming checks won't be enforced for local constant names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-local-constant-suffix)=
@@ -2270,14 +2329,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure local constant pointer names start with a prefix
 matching the given regular expression. Can't be combined with
 [`LocalConstantPointerPrefix`](#readability-identifier-naming-local-constant-pointer-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-local-constant-pointer-ignored-regexp)=
 
 ```{option} LocalConstantPointerIgnoredRegexp
 Identifier naming checks won't be enforced for local constant pointer names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-local-constant-pointer-suffix)=
@@ -2335,14 +2395,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure local pointer names start with a prefix
 matching the given regular expression. Can't be combined with
 [`LocalPointerPrefix`](#readability-identifier-naming-local-pointer-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-local-pointer-ignored-regexp)=
 
 ```{option} LocalPointerIgnoredRegexp
 Identifier naming checks won't be enforced for local pointer names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-local-pointer-suffix)=
@@ -2400,14 +2461,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure local variable names start with a prefix
 matching the given regular expression. Can't be combined with
 [`LocalVariablePrefix`](#readability-identifier-naming-local-variable-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-local-variable-ignored-regexp)=
 
 ```{option} LocalVariableIgnoredRegexp
 Identifier naming checks won't be enforced for local variable names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 For example using values of:
@@ -2473,14 +2535,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure macro definitions start with a prefix
 matching the given regular expression. Can't be combined with
 [`MacroDefinitionPrefix`](#readability-identifier-naming-macro-definition-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-macro-definition-ignored-regexp)=
 
 ```{option} MacroDefinitionIgnoredRegexp
 Identifier naming checks won't be enforced for macro definitions
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-macro-definition-suffix)=
@@ -2533,14 +2596,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure member names start with a prefix
 matching the given regular expression. Can't be combined with
 [`MemberPrefix`](#readability-identifier-naming-member-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-member-ignored-regexp)=
 
 ```{option} MemberIgnoredRegexp
 Identifier naming checks won't be enforced for member names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-member-suffix)=
@@ -2602,14 +2666,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure method names start with a prefix
 matching the given regular expression. Can't be combined with
 [`MethodPrefix`](#readability-identifier-naming-method-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-method-ignored-regexp)=
 
 ```{option} MethodIgnoredRegexp
 Identifier naming checks won't be enforced for method names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-method-suffix)=
@@ -2663,14 +2728,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure namespace names start with a prefix
 matching the given regular expression. Can't be combined with
 [`NamespacePrefix`](#readability-identifier-naming-namespace-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-namespace-ignored-regexp)=
 
 ```{option} NamespaceIgnoredRegexp
 Identifier naming checks won't be enforced for namespace names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-namespace-suffix)=
@@ -2724,14 +2790,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure parameter names start with a prefix
 matching the given regular expression. Can't be combined with
 [`ParameterPrefix`](#readability-identifier-naming-parameter-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-parameter-ignored-regexp)=
 
 ```{option} ParameterIgnoredRegexp
 Identifier naming checks won't be enforced for parameter names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-parameter-suffix)=
@@ -2789,14 +2856,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure parameter pack names start with a prefix
 matching the given regular expression. Can't be combined with
 [`ParameterPackPrefix`](#readability-identifier-naming-parameter-pack-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-parameter-pack-ignored-regexp)=
 
 ```{option} ParameterPackIgnoredRegexp
 Identifier naming checks won't be enforced for parameter pack names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-parameter-pack-suffix)=
@@ -2850,14 +2918,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure pointer parameter names start with a prefix
 matching the given regular expression. Can't be combined with
 [`PointerParameterPrefix`](#readability-identifier-naming-pointer-parameter-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-pointer-parameter-ignored-regexp)=
 
 ```{option} PointerParameterIgnoredRegexp
 Identifier naming checks won't be enforced for pointer parameter names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-pointer-parameter-suffix)=
@@ -2915,14 +2984,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure private member names start with a prefix
 matching the given regular expression. Can't be combined with
 [`PrivateMemberPrefix`](#readability-identifier-naming-private-member-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-private-member-ignored-regexp)=
 
 ```{option} PrivateMemberIgnoredRegexp
 Identifier naming checks won't be enforced for private member names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-private-member-suffix)=
@@ -2986,14 +3056,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure private method names start with a prefix
 matching the given regular expression. Can't be combined with
 [`PrivateMethodPrefix`](#readability-identifier-naming-private-method-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-private-method-ignored-regexp)=
 
 ```{option} PrivateMethodIgnoredRegexp
 Identifier naming checks won't be enforced for private method names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-private-method-suffix)=
@@ -3049,14 +3120,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure protected member names start with a prefix
 matching the given regular expression. Can't be combined with
 [`ProtectedMemberPrefix`](#readability-identifier-naming-protected-member-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-protected-member-ignored-regexp)=
 
 ```{option} ProtectedMemberIgnoredRegexp
 Identifier naming checks won't be enforced for protected member names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-protected-member-suffix)=
@@ -3120,14 +3192,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure protected method names start with a prefix
 matching the given regular expression. Can't be combined with
 [`ProtectedMethodPrefix`](#readability-identifier-naming-protected-method-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-protected-method-ignored-regexp)=
 
 ```{option} ProtectedMethodIgnoredRegexp
 Identifier naming checks won't be enforced for protected method names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-protected-method-suffix)=
@@ -3183,14 +3256,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure public member names start with a prefix
 matching the given regular expression. Can't be combined with
 [`PublicMemberPrefix`](#readability-identifier-naming-public-member-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-public-member-ignored-regexp)=
 
 ```{option} PublicMemberIgnoredRegexp
 Identifier naming checks won't be enforced for public member names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-public-member-suffix)=
@@ -3254,14 +3328,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure public method names start with a prefix
 matching the given regular expression. Can't be combined with
 [`PublicMethodPrefix`](#readability-identifier-naming-public-method-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-public-method-ignored-regexp)=
 
 ```{option} PublicMethodIgnoredRegexp
 Identifier naming checks won't be enforced for public method names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-public-method-suffix)=
@@ -3317,14 +3392,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure scoped enum constant names start with a prefix
 matching the given regular expression. Can't be combined with
 [`ScopedEnumConstantPrefix`](#readability-identifier-naming-scoped-enum-constant-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-scoped-enum-constant-ignored-regexp)=
 
 ```{option} ScopedEnumConstantIgnoredRegexp
 Identifier naming checks won't be enforced for scoped enum constant names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-scoped-enum-constant-suffix)=
@@ -3382,14 +3458,15 @@ will add the prefixed with the given value (regardless of casing).
 When defined, the check will ensure static `constexpr` variable names start with a prefix
 matching the given regular expression. Can't be combined with
 [`StaticConstexprVariablePrefix`](#readability-identifier-naming-static-constexpr-variable-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-static-constexpr-variable-ignored-regexp)=
 
 ```{option} StaticConstexprVariableIgnoredRegexp
 Identifier naming checks won't be enforced for static `constexpr`
-variable names matching this regular expression.
+variable names matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-static-constexpr-variable-suffix)=
@@ -3447,14 +3524,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure static constant names start with a prefix
 matching the given regular expression. Can't be combined with
 [`StaticConstantPrefix`](#readability-identifier-naming-static-constant-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-static-constant-ignored-regexp)=
 
 ```{option} StaticConstantIgnoredRegexp
 Identifier naming checks won't be enforced for static constant names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-static-constant-suffix)=
@@ -3512,14 +3590,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure static variable names start with a prefix
 matching the given regular expression. Can't be combined with
 [`StaticVariablePrefix`](#readability-identifier-naming-static-variable-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-static-variable-ignored-regexp)=
 
 ```{option} StaticVariableIgnoredRegexp
 Identifier naming checks won't be enforced for static variable names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-static-variable-suffix)=
@@ -3577,14 +3656,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure struct names start with a prefix
 matching the given regular expression. Can't be combined with
 [`StructPrefix`](#readability-identifier-naming-struct-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-struct-ignored-regexp)=
 
 ```{option} StructIgnoredRegexp
 Identifier naming checks won't be enforced for struct names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-struct-suffix)=
@@ -3640,14 +3720,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure template parameter names start with a prefix
 matching the given regular expression. Can't be combined with
 [`TemplateParameterPrefix`](#readability-identifier-naming-template-parameter-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-template-parameter-ignored-regexp)=
 
 ```{option} TemplateParameterIgnoredRegexp
 Identifier naming checks won't be enforced for template parameter names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-template-parameter-suffix)=
@@ -3697,14 +3778,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure template template parameter names start with a prefix
 matching the given regular expression. Can't be combined with
 [`TemplateTemplateParameterPrefix`](#readability-identifier-naming-template-template-parameter-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-template-template-parameter-ignored-regexp)=
 
 ```{option} TemplateTemplateParameterIgnoredRegexp
 Identifier naming checks won't be enforced for template template parameter
-names matching this regular expression.
+names matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-template-template-parameter-suffix)=
@@ -3756,14 +3838,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure type alias names start with a prefix
 matching the given regular expression. Can't be combined with
 [`TypeAliasPrefix`](#readability-identifier-naming-type-alias-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-type-alias-ignored-regexp)=
 
 ```{option} TypeAliasIgnoredRegexp
 Identifier naming checks won't be enforced for type alias names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-type-alias-suffix)=
@@ -3813,14 +3896,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure typedef names start with a prefix
 matching the given regular expression. Can't be combined with
 [`TypedefPrefix`](#readability-identifier-naming-typedef-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-typedef-ignored-regexp)=
 
 ```{option} TypedefIgnoredRegexp
 Identifier naming checks won't be enforced for typedef names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-typedef-suffix)=
@@ -3906,14 +3990,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure type template parameter names start with a prefix
 matching the given regular expression. Can't be combined with
 [`TypeTemplateParameterPrefix`](#readability-identifier-naming-type-template-parameter-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-type-template-parameter-ignored-regexp)=
 
 ```{option} TypeTemplateParameterIgnoredRegexp
 Identifier naming checks won't be enforced for type template names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-type-template-parameter-suffix)=
@@ -3965,14 +4050,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure union names start with a prefix
 matching the given regular expression. Can't be combined with
 [`UnionPrefix`](#readability-identifier-naming-union-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-union-ignored-regexp)=
 
 ```{option} UnionIgnoredRegexp
 Identifier naming checks won't be enforced for union names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-union-suffix)=
@@ -4028,14 +4114,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure value template parameter names start with a prefix
 matching the given regular expression. Can't be combined with
 [`ValueTemplateParameterPrefix`](#readability-identifier-naming-value-template-parameter-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-value-template-parameter-ignored-regexp)=
 
 ```{option} ValueTemplateParameterIgnoredRegexp
 Identifier naming checks won't be enforced for value template parameter
-names matching this regular expression.
+names matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-value-template-parameter-suffix)=
@@ -4087,14 +4174,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure variable names start with a prefix
 matching the given regular expression. Can't be combined with
 [`VariablePrefix`](#readability-identifier-naming-variable-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-variable-ignored-regexp)=
 
 ```{option} VariableIgnoredRegexp
 Identifier naming checks won't be enforced for variable names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-variable-suffix)=
@@ -4152,14 +4240,15 @@ prefix with the given value (regardless of casing).
 When defined, the check will ensure virtual method names start with a prefix
 matching the given regular expression. Can't be combined with
 [`VirtualMethodPrefix`](#readability-identifier-naming-virtual-method-prefix). See
-[Prefix regular expressions](#readability-identifier-naming-prefix-regexps).
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-virtual-method-ignored-regexp)=
 
 ```{option} VirtualMethodIgnoredRegexp
 Identifier naming checks won't be enforced for virtual method names
-matching this regular expression.
+matching this regular expression. See
+[Regular expressions](#readability-identifier-naming-regexps).
 ```
 
 (readability-identifier-naming-virtual-method-suffix)=
