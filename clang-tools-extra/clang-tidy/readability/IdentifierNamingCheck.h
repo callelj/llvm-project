@@ -72,7 +72,7 @@ public:
 
     NamingStyle(std::optional<CaseType> Case, StringRef Prefix,
                 StringRef Suffix, StringRef IgnoredRegexpStr,
-                HungarianPrefixType HPType, StringRef PrefixRegexpStr = "");
+                StringRef PrefixRegexpStr, HungarianPrefixType HPType);
     NamingStyle(const NamingStyle &O) = delete;
     NamingStyle &operator=(NamingStyle &&O) = default;
     NamingStyle(NamingStyle &&O) = default;
@@ -84,24 +84,20 @@ public:
     // serialized
     llvm::Regex IgnoredRegexp;
     std::string IgnoredRegexpStr;
-    // Regular expression matching an accepted prefix, as an alternative to the
-    // single literal \c Prefix. Both forms are stored so the original value
-    // can be serialized.
+    // Accepts any prefix matching this, instead of the literal Prefix.
     llvm::Regex PrefixRegexp;
     std::string PrefixRegexpStr;
 
     HungarianPrefixType HPType;
 
-    /// Returns \c true if a valid prefix regular expression is configured.
+    /// Returns whether a valid \c PrefixRegexp is set.
     bool hasPrefixRegexp() const {
       return !PrefixRegexpStr.empty() && PrefixRegexp.isValid();
     }
 
-    /// Removes the prefix from the start of \p Name. Uses the prefix regular
-    /// expression if there is one, the literal \c Prefix otherwise. Returns
-    /// \c false and leaves \p Name unchanged if \p Name does not start with a
-    /// valid prefix. If \p Matched is not null it is set to the removed prefix
-    /// on success.
+    /// Removes the prefix (\c PrefixRegexp, else \c Prefix) from \p Name and
+    /// stores it in \p Matched if given. Returns \c false, leaving \p Name
+    /// unchanged, if there is no prefix.
     bool consumePrefix(StringRef &Name, StringRef *Matched = nullptr) const;
   };
 

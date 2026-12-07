@@ -4,8 +4,7 @@
 // RUN:     readability-identifier-naming.DefaultPrefixRegexp: '(adc|dma|uart)_' \
 // RUN:   }}"
 
-// DefaultPrefixRegexp applies to every kind of identifier without a style of
-// its own, including the use of a name.
+// DefaultPrefixRegexp applies to every kind without a style of its own.
 void uart_InitPort(void);
 // CHECK-MESSAGES: :[[@LINE-1]]:6: warning: invalid case style for identifier 'uart_InitPort' [readability-identifier-naming]
 // CHECK-FIXES: void uart_init_port(void);

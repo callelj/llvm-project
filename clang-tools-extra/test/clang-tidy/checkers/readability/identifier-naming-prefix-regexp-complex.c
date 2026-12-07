@@ -15,7 +15,7 @@ void ADCX_core_start(void) {}
 void UART_drv_InitPort(void) {}
 // CHECK-MESSAGES: :[[@LINE-1]]:6: warning: invalid case style for global function 'UART_drv_InitPort' [readability-identifier-naming]
 // CHECK-FIXES: void UART_drv_init_port(void) {}
-// Each of these has a part that does not match the prefix expression.
+// No valid prefix, so no fix.
 void uart_drv_init(void) {}
 // CHECK-MESSAGES: :[[@LINE-1]]:6: warning: invalid case style for global function 'uart_drv_init'; cannot be fixed automatically [readability-identifier-naming]
 void UART_Drv_init(void) {}

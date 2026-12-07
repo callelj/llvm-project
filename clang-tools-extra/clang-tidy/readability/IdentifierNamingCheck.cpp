@@ -239,8 +239,8 @@ static StringRef const HungarianNotationUserDefinedTypes[] = {
 
 IdentifierNamingCheck::NamingStyle::NamingStyle(
     std::optional<IdentifierNamingCheck::CaseType> Case, StringRef Prefix,
-    StringRef Suffix, StringRef IgnoredRegexpStr, HungarianPrefixType HPType,
-    StringRef PrefixRegexpStr)
+    StringRef Suffix, StringRef IgnoredRegexpStr, StringRef PrefixRegexpStr,
+    HungarianPrefixType HPType)
     : Case(Case), Prefix(Prefix), Suffix(Suffix),
       IgnoredRegexpStr(IgnoredRegexpStr), PrefixRegexpStr(PrefixRegexpStr),
       HPType(HPType) {
@@ -250,11 +250,9 @@ IdentifierNamingCheck::NamingStyle::NamingStyle(
       llvm::errs() << "Invalid IgnoredRegexp regular expression: "
                    << IgnoredRegexpStr;
   }
-  if (!PrefixRegexpStr.empty()) {
-    // POSIX extended regular expressions have no non-capturing groups, so use
-    // a plain group to keep top-level alternations inside the anchor.
+  // The group keeps a top-level alternation inside the anchor.
+  if (!PrefixRegexpStr.empty())
     PrefixRegexp = llvm::Regex(SmallString<128>({"^(", PrefixRegexpStr, ")"}));
-  }
 }
 
 bool IdentifierNamingCheck::NamingStyle::consumePrefix(
@@ -311,8 +309,8 @@ IdentifierNamingCheck::FileStyle IdentifierNamingCheck::getFileStyleFromOptions(
     std::optional<CaseType> CaseOptional =
         Options.get<IdentifierNamingCheck::CaseType>(StyleString);
 
-    if (PrefixRegexpStr && !PrefixRegexpStr->empty() && Prefix &&
-        !Prefix->empty()) {
+    const bool HasPrefixRegexp = PrefixRegexpStr && !PrefixRegexpStr->empty();
+    if (HasPrefixRegexp && Prefix && !Prefix->empty()) {
       configurationDiag("'%0Prefix' and '%0PrefixRegexp' cannot both be set; "
                         "ignoring '%0Prefix'",
                         DiagnosticIDs::Error)
@@ -324,11 +322,10 @@ IdentifierNamingCheck::FileStyle IdentifierNamingCheck::getFileStyleFromOptions(
         PrefixRegexpStr || HPTOpt) {
       Styles[I].emplace(std::move(CaseOptional), Prefix.value_or(""),
                         Postfix.value_or(""), IgnoredRegexpStr.value_or(""),
-                        HPTOpt.value_or(IdentifierNamingCheck::HPT_Off),
-                        PrefixRegexpStr.value_or(""));
+                        PrefixRegexpStr.value_or(""),
+                        HPTOpt.value_or(IdentifierNamingCheck::HPT_Off));
       std::string RegexpError;
-      if (PrefixRegexpStr && !PrefixRegexpStr->empty() &&
-          !Styles[I]->PrefixRegexp.isValid(RegexpError))
+      if (HasPrefixRegexp && !Styles[I]->PrefixRegexp.isValid(RegexpError))
         configurationDiag("invalid regular expression in '%0PrefixRegexp': %1",
                           DiagnosticIDs::Error)
             << StyleNames[I] << RegexpError;
@@ -1154,9 +1151,8 @@ std::string IdentifierNamingCheck::fixupWithStyle(
     const IdentifierNamingCheck::NamingStyle &Style,
     const IdentifierNamingCheck::HungarianNotationOption &HNOption,
     const Decl *D, bool AllowTrailingUnderscore) const {
-  // The prefix to keep is the one the name already has. With a prefix regular
-  // expression a name without a valid prefix cannot be fixed, as there is no
-  // way to know which prefix to add. A literal prefix is added if missing.
+  // A prefix regexp can't tell which prefix to add, so a name without a valid
+  // prefix has no fix. A literal prefix is added if missing.
   StringRef Prefix = Style.Prefix;
   if (!Style.consumePrefix(Name, &Prefix) && Style.hasPrefixRegexp())
     return "";
